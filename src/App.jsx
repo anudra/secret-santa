@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowLeft,
@@ -8,6 +8,8 @@ import {
   CheckCheck,
   ChevronRight,
   Copy,
+  Eye,
+  EyeOff,
   Gift,
   Heart,
   LayoutGrid,
@@ -44,6 +46,7 @@ const initials = (name) =>
     .toUpperCase();
 
 function ChristmasTreeArt() {
+  const artId = useId();
   return (
     <svg
       className="gift-art tree-art"
@@ -53,7 +56,7 @@ function ChristmasTreeArt() {
     >
       <defs>
         <linearGradient
-          id="tree-green"
+          id={`${artId}-tree-green`}
           x1="152"
           y1="114"
           x2="397"
@@ -64,11 +67,11 @@ function ChristmasTreeArt() {
           <stop offset=".55" stopColor="#0d3821" />
           <stop offset="1" stopColor="#092b1b" />
         </linearGradient>
-        <radialGradient id="ornament-red">
+        <radialGradient id={`${artId}-ornament-red`}>
           <stop stopColor="#ff7151" />
           <stop offset="1" stopColor="#a81e1a" />
         </radialGradient>
-        <radialGradient id="ornament-gold">
+        <radialGradient id={`${artId}-ornament-gold`}>
           <stop stopColor="#fff0a8" />
           <stop offset="1" stopColor="#d39425" />
         </radialGradient>
@@ -84,7 +87,7 @@ function ChristmasTreeArt() {
       <path d="M250 442h40v92h-40z" fill="#593319" />
       <path
         d="M270 65 220 158l24-7-66 101 31-10-78 102 42-11-93 111h190V65Zm0 0 50 93-24-7 66 101-31-10 78 102-42-11 93 111H270V65Z"
-        fill="url(#tree-green)"
+        fill={`url(#${artId}-tree-green)`}
       />
       <g
         fill="none"
@@ -124,17 +127,32 @@ function ChristmasTreeArt() {
         <path d="M216 181v15m-7-8h14M344 259v12m-6-6h12M181 369v14m-7-7h14M369 394v14m-7-7h14M272 306v12m-6-6h12M232 424v12m-6-6h12" />
       </g>
       <g stroke="#ffe2a0" strokeWidth="2">
-        <circle cx="231" cy="221" r="16" fill="url(#ornament-red)" />
+        <circle cx="231" cy="221" r="16" fill={`url(#${artId}-ornament-red)`} />
         <path d="M219 216c6-7 17-9 24-3" fill="none" opacity=".8" />
-        <circle cx="314" cy="298" r="18" fill="url(#ornament-gold)" />
+        <circle
+          cx="314"
+          cy="298"
+          r="18"
+          fill={`url(#${artId}-ornament-gold)`}
+        />
         <path d="M300 291c7-8 19-9 28-3" fill="none" opacity=".8" />
-        <circle cx="182" cy="386" r="17" fill="url(#ornament-gold)" />
+        <circle
+          cx="182"
+          cy="386"
+          r="17"
+          fill={`url(#${artId}-ornament-gold)`}
+        />
         <path d="M169 380c7-8 18-9 27-3" fill="none" opacity=".8" />
-        <circle cx="355" cy="420" r="19" fill="url(#ornament-red)" />
+        <circle cx="355" cy="420" r="19" fill={`url(#${artId}-ornament-red)`} />
         <path d="M341 413c7-8 19-9 29-3" fill="none" opacity=".8" />
-        <circle cx="269" cy="335" r="14" fill="url(#ornament-red)" />
+        <circle cx="269" cy="335" r="14" fill={`url(#${artId}-ornament-red)`} />
         <path d="M259 330c5-6 14-7 21-2" fill="none" opacity=".8" />
-        <circle cx="261" cy="451" r="14" fill="url(#ornament-gold)" />
+        <circle
+          cx="261"
+          cy="451"
+          r="14"
+          fill={`url(#${artId}-ornament-gold)`}
+        />
         <path d="M251 446c5-6 14-7 21-2" fill="none" opacity=".8" />
       </g>
       <g fill="#eac15e">
@@ -665,6 +683,7 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [revealing, setRevealing] = useState(false);
+  const [recipientVisible, setRecipientVisible] = useState(false);
   const headingRef = useRef(null);
   const recipientHeadingRef = useRef(null);
   useEffect(() => {
@@ -703,6 +722,7 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
   }
   function closeReveal() {
     setRevealing(false);
+    setRecipientVisible(false);
     requestAnimationFrame(() => {
       (recipientHeadingRef.current || headingRef.current)?.focus();
     });
@@ -733,6 +753,32 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
           </button>
         )}
       </div>
+      <div className="exchange-hero">
+        <div
+          className="exchange-hero-tree exchange-hero-tree-left"
+          aria-hidden="true"
+        >
+          <ChristmasTreeArt />
+        </div>
+        <div className="exchange-hero-copy">
+          <span className="section-kicker">
+            GOOD PEOPLE. LITTLE SECRETS. GREAT GIFTS.
+          </span>
+          <h1>
+            Who&apos;s your <span>Secret Santa?</span>
+          </h1>
+          <p>A little thought. A lovely surprise. A secret worth keeping.</p>
+          <span className="exchange-hero-tag">
+            <Sparkles size={14} /> Let the merry little mysteries begin
+          </span>
+        </div>
+        <div
+          className="exchange-hero-tree exchange-hero-tree-right"
+          aria-hidden="true"
+        >
+          <ChristmasTreeArt />
+        </div>
+      </div>
       <div className="exchange-page-header">
         <div className="exchange-page-heading">
           <span className="section-kicker">
@@ -740,9 +786,9 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
               ? "YOUR EXCHANGE · ORGANIZER"
               : "YOUR SECRET SANTA EXCHANGE"}
           </span>
-          <h1 id="exchange-title" ref={headingRef} tabIndex={-1}>
+          <h2 id="exchange-title" ref={headingRef} tabIndex={-1}>
             {game.title}
-          </h1>
+          </h2>
           <p>Hi {game.me.name}, your little moment of magic awaits.</p>
         </div>
         <div className="game-meta">
@@ -761,41 +807,99 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
             className={`reveal-card ${revealing ? "opening" : ""} ${game.revealed ? "opened" : ""}`}
           >
             <span className="section-kicker">
-              {game.revealed ? "YOUR SECRET MISSION" : "FOR YOUR EYES ONLY"}
+              01 /{" "}
+              {game.revealed ? "YOUR SECRET MISSION" : "THE BIG LITTLE REVEAL"}
             </span>
             {game.revealed ? (
-              <div
-                className="recipient-reveal"
-                role="status"
-                aria-live={revealing ? "off" : "polite"}
-              >
-                <div className="recipient-avatar">
-                  {initials(game.recipient.name)}
+              <div className="recipient-reveal">
+                <div
+                  id="recipient-details"
+                  className={
+                    recipientVisible ? "recipient-details" : "recipient-cover"
+                  }
+                  role="status"
+                  aria-live={revealing ? "off" : "polite"}
+                >
+                  {recipientVisible ? (
+                    <>
+                      <div className="recipient-avatar">
+                        {initials(game.recipient.name)}
+                      </div>
+                      <p>You&apos;re making Christmas special for</p>
+                      <h2 ref={recipientHeadingRef} tabIndex={-1}>
+                        {game.recipient.name}
+                      </h2>
+                      <span className="recipient-email">
+                        {game.recipient.email}
+                      </span>
+                      <div className="recipient-wishes">
+                        <Heart size={16} />
+                        <p>
+                          {game.recipient.wishlist ||
+                            "No wishlist yet. A thoughtful surprise is always a good idea."}
+                        </p>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="sealed-recipient" aria-hidden="true">
+                        <Gift size={36} strokeWidth={1.3} />
+                        <div className="secret-name-lines">
+                          <span />
+                          <span />
+                        </div>
+                        <span className="secret-lock">
+                          <LockKeyhole size={13} />
+                        </span>
+                      </div>
+                      <h2>
+                        A name worth
+                        <br />
+                        keeping secret.
+                      </h2>
+                      <p>
+                        Your person is picked. Peek when the coast is clear.
+                      </p>
+                    </>
+                  )}
                 </div>
-                <p>You're making Christmas special for</p>
-                <h2 ref={recipientHeadingRef} tabIndex={-1}>
-                  {game.recipient.name}
-                </h2>
-                <span className="recipient-email">{game.recipient.email}</span>
-                <div className="recipient-wishes">
-                  <Heart size={16} />
-                  <p>
-                    {game.recipient.wishlist ||
-                      "No wishlist yet. A thoughtful surprise is always a good idea."}
-                  </p>
+                <div className="recipient-actions">
+                  <button
+                    type="button"
+                    className="button primary recipient-visibility"
+                    aria-expanded={recipientVisible}
+                    aria-controls="recipient-details"
+                    onClick={() => setRecipientVisible((visible) => !visible)}
+                  >
+                    {recipientVisible ? (
+                      <>
+                        <EyeOff size={16} /> Hide my person
+                      </>
+                    ) : (
+                      <>
+                        <Eye size={16} /> Show my person
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button reveal-replay"
+                    aria-haspopup="dialog"
+                    disabled={Boolean(busy)}
+                    onClick={() => {
+                      setRecipientVisible(false);
+                      setRevealing(true);
+                    }}
+                  >
+                    <RefreshCw size={15} /> Replay reveal
+                  </button>
                 </div>
                 <span className="little-secret">
-                  <LockKeyhole size={12} /> Keep it between us, Santa.
+                  <LockKeyhole size={12} />{" "}
+                  {recipientVisible
+                    ? "Just for your eyes. Hide it before you step away."
+                    : "Hidden on every visit. Your secret stays yours."}
                 </span>
-                <button
-                  type="button"
-                  className="text-button reveal-replay"
-                  aria-haspopup="dialog"
-                  disabled={Boolean(busy)}
-                  onClick={() => setRevealing(true)}
-                >
-                  <RefreshCw size={15} /> Replay reveal
-                </button>
               </div>
             ) : (
               <>
@@ -832,20 +936,18 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
               </>
             )}
           </div>
-          <div className="exchange-privacy-note">
-            <ShieldCheck size={18} />
-            <span>
-              Your draw is private and stays the same every time you return.
-            </span>
-          </div>
         </div>
         <aside className="exchange-sidebar">
           <div className="exchange-side-card">
+            <span className="section-kicker">02 / DEAR SANTA</span>
             <span className="exchange-side-icon">
               <Heart size={19} />
             </span>
-            <h2>Your wishlist</h2>
-            <p>Give your Secret Santa a little inspiration.</p>
+            <h2>A little wish list.</h2>
+            <p>
+              A few thoughtful hints for the Santa who picked you. Dream a
+              little.
+            </p>
             <form
               className="wishlist-form"
               onSubmit={(event) => {
@@ -867,8 +969,18 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
                 Save my wishlist <ArrowRight size={14} />
               </button>
             </form>
+            <p className="wishlist-privacy">
+              <LockKeyhole size={13} /> Your wishes are shared only with your
+              Secret Santa.
+            </p>
           </div>
         </aside>
+      </div>
+      <div className="exchange-privacy-note">
+        <ShieldCheck size={18} />
+        <span>
+          Your draw stays the same. Your screen only shares it when you choose.
+        </span>
       </div>
       {game.organizer && (
         <section

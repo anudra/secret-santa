@@ -24,6 +24,8 @@ Nobody has to wait for other players to join or for the organizer to start the d
 
 The celebration opens automatically only for an unrevealed draw, not on returning visits. Use **Replay reveal** on the result page to watch it again with the same saved recipient; replay makes no database call and never redraws your person. You can skip the suspense or close the popup without losing your saved result. Reduced-motion preferences bypass the suspense and disable celebration animations. Failed requests show an error instead of a successful reveal.
 
+The exchange page uses a festive green frame, red tree-lined banner, and paired reveal/wishlist cards. After a draw, the result card starts concealed: **Show my person** displays the recipient's name, initials, email, and wishlist; **Hide my person** removes those details from the page again. They are concealed on reload, reopening the exchange, or closing the reveal popup. This is screen privacy for the signed-in player, not a new draw or additional account authentication; the deliberately opened reveal/replay popup still shows the name.
+
 ### Account access and the no-verification trade-off
 
 Knowing another player's email is no longer enough to open their draw: an established account requires its password. The database derives the player's email from the authenticated account, never an arbitrary email supplied to the invitation RPC. Switching players requires signing out and authenticating the other account.
