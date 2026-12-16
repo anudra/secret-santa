@@ -964,7 +964,6 @@ footer > span:last-child {
   margin-bottom: 25px;
 }
 .form-heading h2,
-.auth-form h2,
 .invitation-panel h2,
 .preview-panel h2 {
   font-family: var(--serif);
@@ -974,7 +973,6 @@ footer > span:last-child {
   line-height: 1.2;
 }
 .form-heading > p,
-.auth-form > p,
 .invitation-panel > p,
 .preview-panel > p {
   font-size: 11px;
@@ -1157,80 +1155,11 @@ input[type="date"] {
   color: #718158;
   border-color: #d8e0c8;
 }
-.auth-modal .modal-inner {
-  padding: 0;
-  display: grid;
-  grid-template-columns: 0.85fr 1fr;
-}
-.auth-art {
-  background: #eee1d5;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 35px 27px;
-  align-items: center;
-  text-align: center;
-  overflow: hidden;
-  position: relative;
-}
-.auth-art .eyebrow {
-  font-size: 7px;
-  letter-spacing: 1.6px;
-  color: #a1886c;
-}
-.auth-art h2 {
-  font-family: var(--serif);
-  font-size: 38px;
-  line-height: 1.1;
-  color: #984f4c;
-  margin-top: 20px;
-}
-.auth-art .gift-art {
-  width: 120%;
-  margin: 12px -25px;
-}
-.auth-art > p {
-  font-size: 10px;
-  line-height: 1.9;
-  color: #a08972;
-}
-.auth-form {
-  padding: 47px 34px 32px;
-}
-.auth-form h2 {
-  font-size: 29px;
-}
-.auth-form > p {
-  font-size: 10px;
-  margin-bottom: 25px;
-}
-.auth-form form {
-  margin-top: 21px;
-}
-.auth-switch {
-  font-size: 10px !important;
-  text-align: center;
-  margin-top: 20px !important;
-  margin-bottom: 0 !important;
-}
-.auth-switch button {
-  background: none;
-  color: var(--red);
-  font-weight: 600;
-  padding: 0 3px;
-}
-.security-note {
-  margin-top: 25px;
-  border-top: 1px solid #e6e1d4;
-  padding-top: 19px;
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  color: #a19a86;
-  font-size: 8px;
-}
 .game-heading {
   margin-bottom: 18px;
+}
+.game-heading h2 {
+  overflow-wrap: anywhere;
 }
 .game-meta {
   display: flex;
@@ -1484,6 +1413,7 @@ input[type="date"] {
   margin-top: 12px;
 }
 .locked-note {
+  margin-top: 12px;
   font-size: 9px;
   color: #8b9775;
   display: flex;
@@ -1493,23 +1423,6 @@ input[type="date"] {
   padding: 12px;
   border-radius: 5px;
   line-height: 1.7;
-}
-.confirm-box {
-  background: #f5ece1;
-  border: 1px solid #e8d7c3;
-  padding: 12px;
-  border-radius: 6px;
-  margin-top: 14px;
-  text-align: center;
-}
-.confirm-box p {
-  font-size: 10px;
-  line-height: 1.7;
-  color: #9e7f60;
-  margin-bottom: 12px;
-}
-.confirm-box .text-button {
-  font-size: 9px;
 }
 .large-icon {
   display: flex;
@@ -1546,8 +1459,9 @@ input[type="date"] {
   gap: 6px;
   align-items: center;
 }
-.invitation-panel > .button {
-  margin-top: 23px;
+.invitation-panel form {
+  margin-top: 24px;
+  text-align: left;
 }
 .join-form {
   margin-top: 24px;
@@ -2496,31 +2410,6 @@ input[type="date"] {
   }
   .form-footer > span {
     font-size: 9px;
-  }
-  .auth-modal .modal-inner {
-    display: block;
-  }
-  .auth-art {
-    display: none;
-  }
-  .auth-form {
-    padding: 45px 25px 28px;
-  }
-  .auth-form h2 {
-    font-size: 30px;
-  }
-  .auth-form .section-kicker {
-    font-size: 7px;
-  }
-  .auth-form form label {
-    font-size: 10px;
-  }
-  .auth-form input {
-    font-size: 13px;
-    padding: 12px;
-  }
-  .auth-form .button {
-    font-size: 11px;
   }
   .game-columns {
     grid-template-columns: 1fr;

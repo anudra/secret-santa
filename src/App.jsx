@@ -24,7 +24,7 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
-import { rpc, supabase } from "./lib/supabase";
+import { ensureSession, rpc, supabase } from "./lib/supabase";
 import "./App.css";
 
 const dateLabel = (date) =>
@@ -41,10 +41,10 @@ const initials = (name) =>
     .join("")
     .toUpperCase();
 
-function GiftArt({ small = false }) {
+function GiftArt() {
   return (
     <svg
-      className={small ? "gift-art small" : "gift-art"}
+      className="gift-art"
       viewBox="0 0 540 410"
       fill="none"
       aria-hidden="true"
@@ -176,151 +176,7 @@ function ErrorMessage({ children }) {
   ) : null;
 }
 
-function AuthForm({ onClose, onDone }) {
-  const [signup, setSignup] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  async function submit(event) {
-    event.preventDefault();
-    if (!supabase) {
-      setError(
-        "Your workshop needs a Supabase connection first. Follow the setup steps in README, then restart Vite.",
-      );
-      return;
-    }
-    const form = new FormData(event.currentTarget);
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const credentials = {
-        email: form.get("email").trim(),
-        password: form.get("password"),
-      };
-      const result = signup
-        ? await supabase.auth.signUp({
-            ...credentials,
-            options: {
-              data: { name: form.get("name").trim() },
-              emailRedirectTo: window.location.href.split("#")[0],
-            },
-          })
-        : await supabase.auth.signInWithPassword(credentials);
-      if (result.error) throw result.error;
-      if (result.data.session) onDone();
-      else
-        setMessage(
-          "Check your email to confirm your account, then come back and log in. If no email arrives, ask your organizer to check the Supabase SMTP settings.",
-        );
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Modal
-      title={signup ? "Create your account" : "Welcome back"}
-      onClose={onClose}
-      wide
-      className="auth-modal"
-    >
-      <div className="auth-art">
-        <span className="eyebrow">YOU'RE ON THE NICE LIST</span>
-        <h2>
-          Good things
-          <br />
-          come wrapped.
-        </h2>
-        <GiftArt small />
-        <p>
-          A little secret. A thoughtful gift.
-          <br />A team brought closer together.
-        </p>
-      </div>
-      <div className="auth-form">
-        <span className="section-kicker">LET THE MERRY BEGIN</span>
-        <h2>{signup ? "Make yourself at home." : "Hello again, Santa."}</h2>
-        <p>
-          {signup
-            ? "Your next favorite team tradition starts here."
-            : "Your little holiday secret is safe with us."}
-        </p>
-        <form onSubmit={submit}>
-          {signup && (
-            <label>
-              Your name
-              <input
-                name="name"
-                autoComplete="name"
-                placeholder="How should we call you?"
-                required
-                maxLength={60}
-              />
-            </label>
-          )}
-          <label>
-            Work email
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="you@company.com"
-              required
-              maxLength={254}
-            />
-          </label>
-          <label>
-            Password
-            <input
-              type="password"
-              name="password"
-              autoComplete={signup ? "new-password" : "current-password"}
-              placeholder="At least 8 characters"
-              required
-              minLength={signup ? 8 : 1}
-              maxLength={128}
-            />
-          </label>
-          <ErrorMessage>{error}</ErrorMessage>
-          {message && (
-            <div className="form-success" role="status">
-              {message}
-            </div>
-          )}
-          <button className="button primary full" disabled={busy}>
-            {busy ? (
-              <LoaderCircle className="spin" size={18} />
-            ) : (
-              <>
-                {signup ? "Create my account" : "Log in"}
-                <ArrowRight size={17} />
-              </>
-            )}
-          </button>
-        </form>
-        <p className="auth-switch">
-          {signup ? "Already part of the magic?" : "New to the nice list?"}{" "}
-          <button
-            onClick={() => {
-              setSignup(!signup);
-              setError("");
-              setMessage("");
-            }}
-          >
-            {signup ? "Log in" : "Sign up"}
-          </button>
-        </p>
-        <div className="security-note">
-          <LockKeyhole size={13} /> Your password and your pick stay private.
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-function CreateForm({ onClose, onCreated, user }) {
+function CreateForm({ onClose, onCreated, profile }) {
   const [players, setPlayers] = useState([
     { name: "", email: "" },
     { name: "", email: "" },
@@ -340,12 +196,15 @@ function CreateForm({ onClose, onCreated, user }) {
     setBusy(true);
     setError("");
     try {
+      await ensureSession();
       const game = await rpc("create_exchange", {
         p_title: data.get("title").trim(),
         p_budget: data.get("budget").trim(),
         p_date: data.get("date"),
         p_note: data.get("note").trim(),
         p_players: players,
+        p_organizer_name: data.get("organizerName").trim(),
+        p_organizer_email: data.get("organizerEmail").trim(),
       });
       onCreated(game);
     } catch (err) {
@@ -359,9 +218,36 @@ function CreateForm({ onClose, onCreated, user }) {
       <div className="form-heading">
         <span className="section-kicker">A NEW LITTLE TRADITION</span>
         <h2>Gather your good people.</h2>
-        <p>You bring the team. We'll take care of the mystery.</p>
+        <p>
+          Add everyone once. Each person can draw as soon as they open the link.
+        </p>
       </div>
       <form className="create-form" onSubmit={submit}>
+        <div className="form-row">
+          <label>
+            Your name
+            <input
+              name="organizerName"
+              autoComplete="name"
+              defaultValue={profile?.name || ""}
+              placeholder="You, the organizer"
+              required
+              maxLength={60}
+            />
+          </label>
+          <label>
+            Your email
+            <input
+              name="organizerEmail"
+              type="email"
+              autoComplete="email"
+              defaultValue={profile?.email || ""}
+              placeholder="you@company.com"
+              required
+              maxLength={254}
+            />
+          </label>
+        </div>
         <label>
           Give your exchange a name
           <input
@@ -369,7 +255,6 @@ function CreateForm({ onClose, onCreated, user }) {
             placeholder="The office merry-makers"
             maxLength={80}
             required
-            autoFocus
           />
         </label>
         <div className="form-row">
@@ -406,17 +291,10 @@ function CreateForm({ onClose, onCreated, user }) {
           <span>{players.length + 1} people, including you</span>
         </div>
         <div className="self-player">
-          <span className="avatar">
-            {initials(user.user_metadata?.name || user.email)}
-          </span>
-          <div>
-            <strong>
-              {user.user_metadata?.name || "You"}{" "}
-              <span className="optional">(you, the organizer)</span>
-            </strong>
-            <small>{user.email}</small>
-          </div>
           <Check size={18} />
+          <span className="small-text">
+            You're included automatically using your name and email above.
+          </span>
         </div>
         <div className="player-inputs">
           {players.map((player, index) => (
@@ -461,6 +339,10 @@ function CreateForm({ onClose, onCreated, user }) {
           <Plus size={16} /> Add another teammate
         </button>
         <ErrorMessage>{error}</ErrorMessage>
+        <p className="center-note">
+          The guest list is final when you create the game. Keep the link in
+          your team chat: email entry is not verified.
+        </p>
         <div className="form-footer">
           <span>
             <Link size={15} /> Share one link in your group chat.
@@ -487,11 +369,9 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [revealing, setRevealing] = useState(false);
-  const [confirmStart, setConfirmStart] = useState(false);
   const revealTimer = useRef(null);
   useEffect(() => () => clearTimeout(revealTimer.current), []);
   const joined = game.players.filter((p) => p.joined).length;
-  const ready = joined === game.players.length;
   async function action(name, args = {}) {
     setBusy(name);
     setError("");
@@ -540,7 +420,8 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
             ? "YOUR LITTLE GATHERING"
             : "YOU’RE PART OF THE MAGIC"}
         </span>
-        <h2>{game.title}</h2>
+        <h2>Hi {game.me.name}, welcome!</h2>
+        <p>{game.title} · Your own little moment of merry.</p>
         <div className="game-meta">
           <span>
             <CalendarDays size={15} /> {dateLabel(game.date)}
@@ -591,18 +472,12 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
                 <h3>
                   {revealing
                     ? "A little magic is happening…"
-                    : game.started
-                      ? "Someone has your name on it."
-                      : "A little suspense is good."}
+                    : "Someone has your name on it."}
                 </h3>
-                <p>
-                  {game.started
-                    ? "Your person is picked. Ready for the big reveal?"
-                    : "Once everyone joins, your organizer can open the draw."}
-                </p>
+                <p>Your person is ready. No waiting for anyone else.</p>
                 <button
                   className="button primary"
-                  disabled={!game.started || Boolean(busy)}
+                  disabled={Boolean(busy)}
                   onClick={() => action("reveal_recipient")}
                 >
                   {revealing ? (
@@ -691,66 +566,20 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
           </div>
           {game.organizer && (
             <div className="organizer-controls">
-              {!game.started && (
-                <>
-                  <button
-                    className="button secondary full"
-                    onClick={copyInvite}
-                  >
-                    <Copy size={15} /> Copy invitation link
-                  </button>
-                  <input
-                    className="invite-copy"
-                    readOnly
-                    aria-label="Invitation link"
-                    value={`${window.location.origin}${window.location.pathname}?invite=${game.invite}`}
-                    onFocus={(event) => event.target.select()}
-                  />
-                </>
-              )}
-              {!game.started ? (
-                confirmStart ? (
-                  <div className="confirm-box">
-                    <p>
-                      This permanently locks the guest list and assigns
-                      everyone. Ready?
-                    </p>
-                    <button
-                      className="button primary full"
-                      disabled={Boolean(busy)}
-                      onClick={() => action("start_exchange")}
-                    >
-                      <LockKeyhole size={15} /> Yes, lock & start
-                    </button>
-                    <button
-                      className="text-button"
-                      onClick={() => setConfirmStart(false)}
-                    >
-                      Not just yet
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      className="button primary full"
-                      disabled={!ready || Boolean(busy)}
-                      onClick={() => setConfirmStart(true)}
-                    >
-                      <WandSparkles size={16} /> Let the drawing begin
-                    </button>
-                    <small className="center-note">
-                      {ready
-                        ? "Everyone is here. Time to make some magic."
-                        : "Waiting for everyone to join before locking the draw."}
-                    </small>
-                  </>
-                )
-              ) : (
-                <div className="locked-note">
-                  <ShieldCheck size={16} /> Draw locked. No repeats, no
-                  reshuffles.
-                </div>
-              )}
+              <button className="button secondary full" onClick={copyInvite}>
+                <Copy size={15} /> Copy invitation link
+              </button>
+              <input
+                className="invite-copy"
+                readOnly
+                aria-label="Invitation link"
+                value={`${window.location.origin}${window.location.pathname}?invite=${game.invite}`}
+                onFocus={(event) => event.target.select()}
+              />
+              <div className="locked-note">
+                <ShieldCheck size={16} /> Everyone can draw independently. No
+                repeats, no reshuffles.
+              </div>
             </div>
           )}
         </div>
@@ -765,7 +594,7 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
   );
 }
 
-function Invitation({ token, user, onLogin, onClose, onJoined }) {
+function Invitation({ token, onClose, onJoined }) {
   const [invitation, setInvitation] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -782,11 +611,14 @@ function Invitation({ token, user, onLogin, onClose, onJoined }) {
       active = false;
     };
   }, [token]);
-  async function join() {
+  async function join(event) {
+    event.preventDefault();
+    const email = new FormData(event.currentTarget).get("email").trim();
     setBusy(true);
     setError("");
     try {
-      onJoined(await rpc("join_exchange", { p_token: token }));
+      await ensureSession();
+      onJoined(await rpc("join_exchange", { p_token: token, p_email: email }));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -814,23 +646,33 @@ function Invitation({ token, user, onLogin, onClose, onJoined }) {
                 <Gift size={16} /> {invitation.budget}
               </span>
             </div>
-            <p className="small-text muted">
-              Join using the same email your organizer invited.
+            <form onSubmit={join}>
+              <label>
+                Your invited email
+                <input
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  placeholder="you@company.com"
+                  required
+                  maxLength={254}
+                  autoFocus
+                />
+              </label>
+              <button className="button primary full" disabled={busy}>
+                {busy ? (
+                  <LoaderCircle className="spin" size={18} />
+                ) : (
+                  <>
+                    Open my draw <ArrowRight size={17} />
+                  </>
+                )}
+              </button>
+            </form>
+            <p className="center-note">
+              Just your email. No password, signup, or verification. Please
+              enter only your own email.
             </p>
-            <button
-              className="button primary full"
-              disabled={busy}
-              onClick={user ? join : onLogin}
-            >
-              {busy ? (
-                <LoaderCircle className="spin" size={18} />
-              ) : (
-                <>
-                  {user ? "Join the exchange" : "Log in or sign up to join"}{" "}
-                  <ArrowRight size={17} />
-                </>
-              )}
-            </button>
           </>
         ) : (
           !error && <LoaderCircle className="spin" />
@@ -855,7 +697,7 @@ function Preview({ onClose, onCreate }) {
         </h2>
         <p>
           {opened
-            ? "In a real exchange, your teammate’s name and wishlist appear right here. Only you can see your person."
+            ? "In a real exchange, your teammate’s name and wishlist appear right here. Your assigned person stays the same on every visit."
             : "No awkward paper slips. No picking your own name. Just a little moment of holiday magic."}
         </p>
         {opened ? (
@@ -902,10 +744,9 @@ function App() {
   );
   const [joinLink, setJoinLink] = useState("");
   const [joinError, setJoinError] = useState("");
-  const [afterAuth, setAfterAuth] = useState("create");
   const user = session?.user;
   const userId = user?.id;
-  const name = user?.user_metadata?.name || user?.email?.split("@")[0];
+  const name = games[0]?.me?.name || "Santa";
   useEffect(() => {
     if (!supabase) return;
     let active = true;
@@ -948,11 +789,7 @@ function App() {
     };
   }, [loadGames, userId]);
   function create() {
-    if (user) setModal("create");
-    else {
-      setAfterAuth("create");
-      setModal("auth");
-    }
+    setModal("create");
   }
   function updateGame(game) {
     setGames((previous) => [game, ...previous.filter((g) => g.id !== game.id)]);
@@ -993,7 +830,9 @@ function App() {
     }
   }
   async function logout() {
-    const { error: logoutError } = await supabase.auth.signOut();
+    const { error: logoutError } = await supabase.auth.signOut({
+      scope: "local",
+    });
     if (logoutError) setError(logoutError.message);
     else {
       setGames([]);
@@ -1077,8 +916,8 @@ function App() {
                 </div>
                 <button
                   className="icon-button"
-                  onClick={logout}
-                  aria-label="Log out"
+                  onClick={() => setModal("leave")}
+                  aria-label="Leave this browser session"
                 >
                   <LogOut size={17} />
                 </button>
@@ -1092,10 +931,7 @@ function App() {
                   <strong>Your seat is waiting</strong>
                   <button
                     className="login-link"
-                    onClick={() => {
-                      setAfterAuth("home");
-                      setModal("auth");
-                    }}
+                    onClick={() => setModal("join")}
                   >
                     Join the nice list <ArrowRight size={12} />
                   </button>
@@ -1137,12 +973,9 @@ function App() {
               <button
                 className="top-login"
                 disabled={booting}
-                onClick={() => {
-                  setAfterAuth("home");
-                  setModal("auth");
-                }}
+                onClick={() => setModal("join")}
               >
-                {booting ? "Loading…" : "Log in"}
+                {booting ? "Loading…" : "Open my draw"}
               </button>
             )}
             {user && (
@@ -1256,7 +1089,7 @@ function App() {
                   <Check size={15} /> No duplicate names
                 </span>
                 <span>
-                  <Check size={15} /> 100% secret, always
+                  <Check size={15} /> Your pick stays the same
                 </span>
                 <Sparkles size={18} />
               </div>
@@ -1448,15 +1281,9 @@ function App() {
           </footer>
         </main>
       </div>
-      {modal === "auth" && (
-        <AuthForm
-          onClose={() => setModal(null)}
-          onDone={() => setModal(afterAuth === "create" ? "create" : null)}
-        />
-      )}
-      {modal === "create" && user && (
+      {modal === "create" && (
         <CreateForm
-          user={user}
+          profile={games[0]?.me}
           onClose={() => setModal(null)}
           onCreated={(game) => {
             updateGame(game);
@@ -1472,21 +1299,40 @@ function App() {
           onUpdate={updateGame}
         />
       )}
-      {inviteToken && modal !== "auth" && (
+      {inviteToken && (
         <Invitation
           key={inviteToken}
           token={inviteToken}
-          user={user}
           onClose={closeInvite}
           onJoined={joined}
-          onLogin={() => {
-            setAfterAuth("invite");
-            setModal("auth");
-          }}
         />
       )}
       {modal === "preview" && (
         <Preview onClose={() => setModal(null)} onCreate={create} />
+      )}
+      {modal === "leave" && (
+        <Modal
+          title="Leave this browser session"
+          onClose={() => setModal(null)}
+        >
+          <div className="form-heading">
+            <span className="section-kicker">BEFORE YOU GO</span>
+            <h2>Keep your invite handy.</h2>
+            <p>
+              You can reopen your draw with the invitation link and your email.
+            </p>
+            {games.some((game) => game.organizer) && (
+              <p>
+                This browser holds your organizer controls. Leaving clears that
+                access; entering your email later restores only your own draw,
+                not organizer controls.
+              </p>
+            )}
+          </div>
+          <button className="button primary full" onClick={logout}>
+            Leave this session <ArrowRight size={16} />
+          </button>
+        </Modal>
       )}
       {modal === "join" && (
         <Modal title="Join an exchange" onClose={() => setModal(null)}>
@@ -1517,7 +1363,8 @@ function App() {
               Find my exchange <ArrowRight size={17} />
             </button>
             <p className="center-note">
-              <LockKeyhole size={12} /> Only invited email addresses can join.
+              <Mail size={12} /> Enter the email your organizer added. No
+              account needed.
             </p>
           </form>
         </Modal>
@@ -1539,12 +1386,12 @@ function App() {
               {
                 icon: WandSparkles,
                 title: "A little name-drawing magic.",
-                text: "Everyone joins with their invited email. The organizer locks the list, and we give everyone exactly one person. No repeats. No self-picks.",
+                text: "Open the invite and enter your email. We welcome you by the name your organizer entered. No passwords, verification, or waiting for the rest of the team.",
               },
               {
                 icon: Heart,
                 title: "Make someone’s day.",
-                text: "Open your secret envelope, peek at their wishlist, and find a gift that says “I thought of you.” Your pick stays yours, even after a refresh.",
+                text: "Draw whenever you're ready. Your envelope opens with an animation, and your person stays the same on every visit. No repeats or self-picks. Keep the invite inside your team.",
               },
             ].map(({ icon: Icon, title, text }, i) => (
               <div className="how-step" key={title}>
@@ -1594,11 +1441,7 @@ function ExchangeCard({ game, index, onClick }) {
           <Gift size={24} strokeWidth={1.5} />
         </span>
         <span className={`status-badge ${game.started ? "live" : ""}`}>
-          {game.revealed
-            ? "Secret safely kept"
-            : game.started
-              ? "Ready to unwrap"
-              : "Gathering the team"}
+          {game.revealed ? "Secret safely kept" : "Ready to unwrap"}
         </span>
       </div>
       <h3>{game.title}</h3>
