@@ -203,6 +203,125 @@ function RevealCelebration() {
   );
 }
 
+function FirstReveal({ recipient, onClose }) {
+  const [ready, setReady] = useState(false);
+  const nameRef = useRef(null);
+  useEffect(() => {
+    if (!recipient) return;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const timer = setTimeout(() => setReady(true), reducedMotion ? 0 : 3600);
+    return () => clearTimeout(timer);
+  }, [recipient]);
+  useEffect(() => {
+    if (ready) nameRef.current?.focus();
+  }, [ready]);
+
+  return (
+    <Modal
+      title="Your Secret Santa reveal"
+      className={`first-reveal-modal ${ready ? "is-revealed" : recipient ? "is-unwrapping" : "is-preparing"}`}
+      onClose={onClose}
+    >
+      <div className="first-reveal-content">
+        <div className="reveal-orbit reveal-orbit-one" aria-hidden="true" />
+        <div className="reveal-orbit reveal-orbit-two" aria-hidden="true" />
+        <span className="section-kicker">
+          ONE NAME. A LITTLE HOLIDAY DESTINY.
+        </span>
+        <div className="dramatic-gift-stage" aria-hidden="true">
+          <div className="dramatic-gift-glow" />
+          <div className="dramatic-gift-rays" />
+          <div className="dramatic-gift">
+            <div className="dramatic-gift-box" />
+            <div className="dramatic-gift-lid">
+              <span className="gift-bow gift-bow-left" />
+              <span className="gift-bow gift-bow-right" />
+            </div>
+            <span className="dramatic-gift-seal">
+              <Heart size={23} fill="currentColor" />
+            </span>
+          </div>
+          <Sparkles className="gift-sparkle gift-sparkle-one" size={27} />
+          <Sparkles className="gift-sparkle gift-sparkle-two" size={20} />
+          <Sparkles className="gift-sparkle gift-sparkle-three" size={16} />
+        </div>
+        <div className="first-reveal-copy" role="status" aria-live="polite">
+          {ready ? (
+            <>
+              <p className="reveal-handwritten">And your little secret is...</p>
+              <h2 ref={nameRef} tabIndex={-1}>
+                {recipient.name}
+              </h2>
+              <p>You&apos;re their Secret Santa. Make it a little magical.</p>
+            </>
+          ) : (
+            <>
+              <h2>
+                {recipient
+                  ? "Some secrets are worth the wait."
+                  : "Your little secret is on its way."}
+              </h2>
+              <p>
+                {recipient
+                  ? "Untying the ribbon. Letting a little magic out."
+                  : "Opening your permanent draw securely..."}
+              </p>
+              <div className="reveal-suspense-dots" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
+            </>
+          )}
+        </div>
+        {ready && (
+          <>
+            <RevealCelebration />
+            <div className="reveal-confetti" aria-hidden="true">
+              {Array.from({ length: 60 }, (_, index) => (
+                <span
+                  key={index}
+                  style={{
+                    "--confetti-x": `${(index * 37) % 101}%`,
+                    "--confetti-drift": `${((index * 47) % 260) - 130}px`,
+                    "--confetti-delay": `${(index % 11) * 0.06}s`,
+                    "--confetti-turn": `${180 + index * 43}deg`,
+                  }}
+                />
+              ))}
+            </div>
+          </>
+        )}
+        <div className="first-reveal-footer">
+          {recipient ? (
+            <button
+              className={`button ${ready ? "primary" : "reveal-skip"}`}
+              onClick={onClose}
+            >
+              {ready ? (
+                <>
+                  Keep my secret <ArrowRight size={17} />
+                </>
+              ) : (
+                "Skip the suspense"
+              )}
+            </button>
+          ) : (
+            <p className="muted small-text">
+              One person. One pick. Yours to keep.
+            </p>
+          )}
+          <span className="little-secret">
+            <LockKeyhole size={12} /> Just between you and Santa.
+          </span>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 function ErrorMessage({ children }) {
   return children ? (
     <div className="form-error" role="alert">
@@ -546,43 +665,47 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [revealing, setRevealing] = useState(false);
-  const [celebrating, setCelebrating] = useState(false);
-  const revealTimer = useRef(null);
   const headingRef = useRef(null);
+  const recipientHeadingRef = useRef(null);
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
-  useEffect(() => () => clearTimeout(revealTimer.current), []);
   const joined = game.players.filter((p) => p.joined).length;
   async function action(name, args = {}) {
     setBusy(name);
     setError("");
     setMessage("");
+    if (name === "reveal_recipient") setRevealing(true);
     try {
       const updated = await rpc(name, {
         p_id: game.id,
         ...args,
       });
-      if (name === "reveal_recipient") {
-        onUpdate(updated);
-        setRevealing(true);
-        revealTimer.current = setTimeout(() => {
-          setGame(updated);
-          setRevealing(false);
-          setCelebrating(true);
-          setBusy("");
-        }, 1600);
-      } else {
-        setGame(updated);
-        onUpdate(updated);
-        setBusy("");
-        if (name === "save_wishlist")
-          setMessage("Your wishlist is saved. Only your Santa can see it.");
+      if (
+        name === "reveal_recipient" &&
+        (!updated.revealed || !updated.recipient)
+      ) {
+        throw new Error(
+          "Your draw could not be opened. Please refresh and try again.",
+        );
+      }
+      setGame(updated);
+      onUpdate(updated);
+      setBusy("");
+      if (name === "save_wishlist") {
+        setMessage("Your wishlist is saved. Only your Santa can see it.");
       }
     } catch (err) {
       setError(err.message);
       setBusy("");
+      setRevealing(false);
     }
+  }
+  function closeReveal() {
+    setRevealing(false);
+    requestAnimationFrame(() => {
+      (recipientHeadingRef.current || headingRef.current)?.focus();
+    });
   }
   async function copyInvite() {
     setError("");
@@ -644,14 +767,15 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
               <div
                 className="recipient-reveal"
                 role="status"
-                aria-live="polite"
+                aria-live={revealing ? "off" : "polite"}
               >
-                {celebrating && <RevealCelebration />}
                 <div className="recipient-avatar">
                   {initials(game.recipient.name)}
                 </div>
                 <p>You're making Christmas special for</p>
-                <h2>{game.recipient.name}</h2>
+                <h2 ref={recipientHeadingRef} tabIndex={-1}>
+                  {game.recipient.name}
+                </h2>
                 <span className="recipient-email">{game.recipient.email}</span>
                 <div className="recipient-wishes">
                   <Heart size={16} />
@@ -663,6 +787,15 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
                 <span className="little-secret">
                   <LockKeyhole size={12} /> Keep it between us, Santa.
                 </span>
+                <button
+                  type="button"
+                  className="text-button reveal-replay"
+                  aria-haspopup="dialog"
+                  disabled={Boolean(busy)}
+                  onClick={() => setRevealing(true)}
+                >
+                  <RefreshCw size={15} /> Replay reveal
+                </button>
               </div>
             ) : (
               <>
@@ -820,6 +953,12 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
         <div className="form-success" role="status">
           {message}
         </div>
+      )}
+      {revealing && (
+        <FirstReveal
+          recipient={game.revealed ? game.recipient : null}
+          onClose={closeReveal}
+        />
       )}
     </section>
   );

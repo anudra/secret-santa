@@ -18,9 +18,11 @@ The organizer is automatically included as a player using their account's name/e
 1. Open the invitation link from the team chat.
 2. Log in with email/password, or sign up with email/password/confirm password. Use the email the organizer added; passwords must have at least 10 characters.
 3. See **"Hi [organizer-entered name], welcome!"**
-4. Open your animated envelope and see your assigned person immediately.
+4. Select **Reveal my person** for a cinematic gift-opening popup, a dramatic name reveal, and confetti. Select **Keep my secret** to return to the normal result page.
 
 Nobody has to wait for other players to join or for the organizer to start the draw. Reloading, clicking twice, or reopening from another device always returns the same assigned person.
+
+The celebration opens automatically only for an unrevealed draw, not on returning visits. Use **Replay reveal** on the result page to watch it again with the same saved recipient; replay makes no database call and never redraws your person. You can skip the suspense or close the popup without losing your saved result. Reduced-motion preferences bypass the suspense and disable celebration animations. Failed requests show an error instead of a successful reveal.
 
 ### Account access and the no-verification trade-off
 
