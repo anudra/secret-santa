@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
+  ArrowLeft,
   ArrowRight,
   CalendarDays,
   Check,
@@ -20,6 +21,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Users,
   WandSparkles,
   X,
@@ -41,94 +43,113 @@ const initials = (name) =>
     .join("")
     .toUpperCase();
 
-function GiftArt() {
+function ChristmasTreeArt() {
   return (
     <svg
-      className="gift-art"
-      viewBox="0 0 540 410"
+      className="gift-art tree-art"
+      viewBox="0 0 540 580"
       fill="none"
       aria-hidden="true"
     >
-      <path
-        d="M92 342C50 283 64 176 122 112C182 48 335 35 428 109C510 174 504 293 445 348"
-        fill="#F0DDD2"
+      <defs>
+        <linearGradient
+          id="tree-green"
+          x1="152"
+          y1="114"
+          x2="397"
+          y2="455"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#17462a" />
+          <stop offset=".55" stopColor="#0d3821" />
+          <stop offset="1" stopColor="#092b1b" />
+        </linearGradient>
+        <radialGradient id="ornament-red">
+          <stop stopColor="#ff7151" />
+          <stop offset="1" stopColor="#a81e1a" />
+        </radialGradient>
+        <radialGradient id="ornament-gold">
+          <stop stopColor="#fff0a8" />
+          <stop offset="1" stopColor="#d39425" />
+        </radialGradient>
+      </defs>
+      <ellipse
+        cx="270"
+        cy="525"
+        rx="177"
+        ry="15"
+        fill="#4d0908"
+        opacity=".55"
       />
+      <path d="M250 442h40v92h-40z" fill="#593319" />
       <path
-        d="M115 341C169 320 378 319 446 343"
-        stroke="#E1C5B7"
-        strokeWidth="2"
+        d="M270 65 220 158l24-7-66 101 31-10-78 102 42-11-93 111h190V65Zm0 0 50 93-24-7 66 101-31-10 78 102-42-11 93 111H270V65Z"
+        fill="url(#tree-green)"
       />
-      <g className="art-gift-back" transform="rotate(10 350 220)">
-        <path d="M284 166H428V326H284z" fill="#7D8B68" />
-        <path d="M273 160H438V187H273z" fill="#94A17D" />
-        <path d="M343 162H367V326H343z" fill="#F5DDAC" />
-        <path d="M273 173H438" stroke="#E8CCA1" strokeWidth="3" />
-        <path
-          d="M355 160C298 152 306 111 332 124C351 133 355 160 355 160ZM356 160C413 135 388 107 370 129C360 141 356 160 356 160Z"
-          stroke="#F5DDAC"
-          strokeWidth="10"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M300 209l10 10m0-10-10 10m93 22 10 10m0-10-10 10m-91 46 10 10m0-10-10 10"
-          stroke="#BAC3A4"
-          strokeWidth="2"
-        />
-      </g>
-      <g className="art-gift-front" transform="rotate(-8 223 280)">
-        <path d="M120 239H309V347H120z" fill="#AD2E3D" />
-        <path d="M110 220H319V252H110z" fill="#BD3D4B" />
-        <path d="M195 221H224V348H195z" fill="#EEC0B5" />
-        <path d="M111 237H319" stroke="#D16C74" strokeWidth="2" />
-        <path
-          d="M208 220C137 205 152 164 180 181C200 192 208 220 208 220ZM209 220C274 198 263 160 236 178C215 191 209 220 209 220Z"
-          stroke="#EEC0B5"
-          strokeWidth="12"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M211 224C194 253 177 260 172 271M213 225C225 248 244 257 247 270"
-          stroke="#EEC0B5"
-          strokeWidth="9"
-        />
-        <circle cx="142" cy="278" r="3" fill="#D87980" />
-        <circle cx="273" cy="286" r="3" fill="#D87980" />
-        <circle cx="158" cy="325" r="3" fill="#D87980" />
-        <circle cx="280" cy="327" r="3" fill="#D87980" />
-      </g>
-      <g transform="rotate(13 411 288)">
-        <path d="M376 253L392 233H439V298H376V253Z" fill="#F7EACF" />
-        <circle cx="399" cy="245" r="3" stroke="#8D4A3B" />
-        <path d="M399 245C389 207 370 206 364 194" stroke="#8D4A3B" />
-        <path
-          d="M390 264H425M390 273H419M390 282H413"
-          stroke="#A98768"
-          strokeWidth="2"
-        />
+      <g
+        fill="none"
+        stroke="#347447"
+        strokeLinecap="round"
+        strokeWidth="3"
+        opacity=".75"
+      >
+        <path d="m250 133-48 24 33 2-61 31 43-2-65 44 51-9-84 64 64-19-89 84 80-31-96 87" />
+        <path d="m290 133 48 24-33 2 61 31-43-2 65 44-51-9 84 64-64-19 89 84-80-31 96 87" />
+        <path d="m270 177-83 57 53-8-83 61 74-23-98 82 90-36-102 91" />
+        <path d="m270 177 83 57-53-8 83 61-74-23 98 82-90-36 102 91" />
+        <path d="m270 272-123 79 82-22-108 80 121-42-89 79" />
+        <path d="m270 272 123 79-82-22 108 80-121-42 89 79" />
       </g>
       <path
-        d="M134 130C127 104 107 96 98 99C94 116 111 133 134 130ZM133 131C132 104 144 89 158 89C164 109 154 126 133 131Z"
-        fill="#6F805E"
+        d="M202 232c42 17 94 17 136 0M166 323c61 25 147 25 208 0M127 411c84 30 202 30 286 0"
+        fill="none"
+        stroke="#d3a64c"
+        strokeWidth="2.5"
+        opacity=".9"
       />
-      <circle cx="130" cy="135" r="6" fill="#A82D3D" />
-      <circle cx="141" cy="137" r="5" fill="#BE4D53" />
       <path
-        d="M444 108V130M433 119H455M79 234V252M70 243H88M285 62V79M277 70H293M454 323V340M446 331H462"
-        stroke="#AD7F43"
+        d="M270 17 277 36l20 2-15 13 5 20-17-11-17 11 5-20-15-13 20-2 7-19Z"
+        fill="#f7d779"
+        stroke="#fff0ab"
         strokeWidth="2"
+        strokeLinejoin="round"
       />
       <path
-        d="m193 111 4 8 9 2-7 6 1 9-7-5-8 5 2-9-7-6 9-2 4-8Z"
-        fill="#B5955E"
-      />
-      <path d="M95 299c-26-18-30-43-14-51 8 19 10 35 14 51Z" fill="#889371" />
-      <path d="M94 300c4-26 20-40 30-34-4 17-17 30-30 34Z" fill="#A7AD88" />
-      <path
-        d="M339 355c28 4 51-1 67-10"
-        stroke="#AD7F43"
+        d="M270 0v-12m-27 21-9-9m63 9 9-9m-45 63-4 12m26-12 4 12"
+        stroke="#e9bd57"
         strokeWidth="2"
-        strokeDasharray="3 5"
+        strokeLinecap="round"
       />
+      <g stroke="#f4cf77" strokeWidth="2">
+        <path d="M216 181v15m-7-8h14M344 259v12m-6-6h12M181 369v14m-7-7h14M369 394v14m-7-7h14M272 306v12m-6-6h12M232 424v12m-6-6h12" />
+      </g>
+      <g stroke="#ffe2a0" strokeWidth="2">
+        <circle cx="231" cy="221" r="16" fill="url(#ornament-red)" />
+        <path d="M219 216c6-7 17-9 24-3" fill="none" opacity=".8" />
+        <circle cx="314" cy="298" r="18" fill="url(#ornament-gold)" />
+        <path d="M300 291c7-8 19-9 28-3" fill="none" opacity=".8" />
+        <circle cx="182" cy="386" r="17" fill="url(#ornament-gold)" />
+        <path d="M169 380c7-8 18-9 27-3" fill="none" opacity=".8" />
+        <circle cx="355" cy="420" r="19" fill="url(#ornament-red)" />
+        <path d="M341 413c7-8 19-9 29-3" fill="none" opacity=".8" />
+        <circle cx="269" cy="335" r="14" fill="url(#ornament-red)" />
+        <path d="M259 330c5-6 14-7 21-2" fill="none" opacity=".8" />
+        <circle cx="261" cy="451" r="14" fill="url(#ornament-gold)" />
+        <path d="M251 446c5-6 14-7 21-2" fill="none" opacity=".8" />
+      </g>
+      <g fill="#eac15e">
+        <path d="m173 283 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2 5-10Z" />
+        <path d="m383 330 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1 4-8Z" />
+        <path d="m301 383 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1 4-8Z" />
+      </g>
+      <g fill="#e7b64f">
+        <circle cx="145" cy="234" r="3" />
+        <circle cx="395" cy="241" r="3" />
+        <circle cx="125" cy="319" r="2.5" />
+        <circle cx="418" cy="369" r="2.5" />
+        <circle cx="216" cy="467" r="3" />
+        <circle cx="329" cy="474" r="3" />
+      </g>
     </svg>
   );
 }
@@ -153,6 +174,11 @@ function Modal({ title, children, onClose, wide = false, className = "" }) {
       }}
     >
       <div className="modal-inner">
+        <div className="modal-stars" aria-hidden="true">
+          <span>✦</span>
+          <span>✧</span>
+          <span>✦</span>
+        </div>
         <button
           className="icon-button modal-close"
           onClick={onClose}
@@ -164,6 +190,16 @@ function Modal({ title, children, onClose, wide = false, className = "" }) {
         {children}
       </div>
     </dialog>
+  );
+}
+
+function RevealCelebration() {
+  return (
+    <div className="reveal-celebration" aria-hidden="true">
+      {Array.from({ length: 14 }, (_, index) => (
+        <span key={index}>{index % 3 === 0 ? "✦" : "✧"}</span>
+      ))}
+    </div>
   );
 }
 
@@ -503,14 +539,19 @@ function CreateForm({ onClose, onCreated, user }) {
   );
 }
 
-function GamePanel({ initialGame, onClose, onUpdate }) {
+function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
   const [game, setGame] = useState(initialGame);
   const [wishlist, setWishlist] = useState(initialGame.wishlist);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [revealing, setRevealing] = useState(false);
+  const [celebrating, setCelebrating] = useState(false);
   const revealTimer = useRef(null);
+  const headingRef = useRef(null);
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
   useEffect(() => () => clearTimeout(revealTimer.current), []);
   const joined = game.players.filter((p) => p.joined).length;
   async function action(name, args = {}) {
@@ -528,6 +569,7 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
         revealTimer.current = setTimeout(() => {
           setGame(updated);
           setRevealing(false);
+          setCelebrating(true);
           setBusy("");
         }, 1600);
       } else {
@@ -557,15 +599,29 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
     }
   }
   return (
-    <Modal title={game.title} onClose={onClose} wide>
-      <div className="form-heading game-heading">
-        <span className="section-kicker">
-          {game.organizer
-            ? "YOUR LITTLE GATHERING"
-            : "YOU’RE PART OF THE MAGIC"}
-        </span>
-        <h2>Hi {game.me.name}, welcome!</h2>
-        <p>{game.title} · Your own little moment of merry.</p>
+    <section className="exchange-page" aria-labelledby="exchange-title">
+      <div className="exchange-page-actions">
+        <button className="exchange-back" onClick={onClose}>
+          <ArrowLeft size={16} /> Back to my exchanges
+        </button>
+        {game.organizer && (
+          <button className="exchange-delete" onClick={() => onDelete(game)}>
+            <Trash2 size={15} /> Delete exchange
+          </button>
+        )}
+      </div>
+      <div className="exchange-page-header">
+        <div className="exchange-page-heading">
+          <span className="section-kicker">
+            {game.organizer
+              ? "YOUR EXCHANGE · ORGANIZER"
+              : "YOUR SECRET SANTA EXCHANGE"}
+          </span>
+          <h1 id="exchange-title" ref={headingRef} tabIndex={-1}>
+            {game.title}
+          </h1>
+          <p>Hi {game.me.name}, your little moment of magic awaits.</p>
+        </div>
         <div className="game-meta">
           <span>
             <CalendarDays size={15} /> {dateLabel(game.date)}
@@ -577,7 +633,7 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
       </div>
       {game.note && <p className="organizer-note">“{game.note}”</p>}
       <div className="game-columns">
-        <div>
+        <div className="exchange-main">
           <div
             className={`reveal-card ${revealing ? "opening" : ""} ${game.revealed ? "opened" : ""}`}
           >
@@ -585,7 +641,12 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
               {game.revealed ? "YOUR SECRET MISSION" : "FOR YOUR EYES ONLY"}
             </span>
             {game.revealed ? (
-              <>
+              <div
+                className="recipient-reveal"
+                role="status"
+                aria-live="polite"
+              >
+                {celebrating && <RevealCelebration />}
                 <div className="recipient-avatar">
                   {initials(game.recipient.name)}
                 </div>
@@ -602,7 +663,7 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
                 <span className="little-secret">
                   <LockKeyhole size={12} /> Keep it between us, Santa.
                 </span>
-              </>
+              </div>
             ) : (
               <>
                 <div className="envelope">
@@ -638,31 +699,51 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
               </>
             )}
           </div>
-          <form
-            className="wishlist-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              action("save_wishlist", { p_wishlist: wishlist });
-            }}
-          >
-            <label>
-              <Heart size={16} /> A few things you love
-              <textarea
-                value={wishlist}
-                onChange={(e) => setWishlist(e.target.value)}
-                maxLength={1000}
-                rows={3}
-                placeholder="Coffee, cozy socks, books… give your Santa a little nudge."
-              />
-            </label>
-            <button className="text-button" disabled={Boolean(busy)}>
-              Save my wishlist <ArrowRight size={14} />
-            </button>
-          </form>
+          <div className="exchange-privacy-note">
+            <ShieldCheck size={18} />
+            <span>
+              Your draw is private and stays the same every time you return.
+            </span>
+          </div>
         </div>
-        <div className="guest-list">
+        <aside className="exchange-sidebar">
+          <div className="exchange-side-card">
+            <span className="exchange-side-icon">
+              <Heart size={19} />
+            </span>
+            <h2>Your wishlist</h2>
+            <p>Give your Secret Santa a little inspiration.</p>
+            <form
+              className="wishlist-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                action("save_wishlist", { p_wishlist: wishlist });
+              }}
+            >
+              <label>
+                <Heart size={16} /> A few things you love
+                <textarea
+                  value={wishlist}
+                  onChange={(e) => setWishlist(e.target.value)}
+                  maxLength={1000}
+                  rows={3}
+                  placeholder="Coffee, cozy socks, books… give your Santa a little nudge."
+                />
+              </label>
+              <button className="text-button" disabled={Boolean(busy)}>
+                Save my wishlist <ArrowRight size={14} />
+              </button>
+            </form>
+          </div>
+        </aside>
+      </div>
+      {game.organizer && (
+        <section
+          className="guest-list exchange-side-card"
+          aria-labelledby="guest-list-title"
+        >
           <div className="guest-heading">
-            <h3>The nice list</h3>
+            <h3 id="guest-list-title">The nice list</h3>
             <button
               className="icon-button"
               title="Refresh guest list"
@@ -678,12 +759,19 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
           </p>
           <div className="progress-track">
             <span
-              style={{ width: `${(joined / game.players.length) * 100}%` }}
+              style={{
+                width: `${game.players.length ? (joined / game.players.length) * 100 : 0}%`,
+              }}
             />
           </div>
-          <div className="guest-scroll">
+          <div
+            className="guest-scroll"
+            role="list"
+            aria-label="Guests"
+            tabIndex={0}
+          >
             {game.players.map((p, index) => (
-              <div className="guest" key={p.id}>
+              <div className="guest" key={p.id} role="listitem">
                 <span className={`avatar color-${index % 4}`}>
                   {initials(p.name)}
                 </span>
@@ -692,11 +780,12 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
                     {p.name}
                     {p.me ? " (you)" : ""}
                   </strong>
+                  <small>{p.email}</small>
                   <small>
                     {p.revealed
-                      ? "Name drawn. Secret kept."
+                      ? "Name drawn"
                       : p.joined
-                        ? "Ready for the magic"
+                        ? "Joined"
                         : "Invitation waiting"}
                   </small>
                 </div>
@@ -708,33 +797,31 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
               </div>
             ))}
           </div>
-          {game.organizer && (
-            <div className="organizer-controls">
-              <button className="button secondary full" onClick={copyInvite}>
-                <Copy size={15} /> Copy invitation link
-              </button>
-              <input
-                className="invite-copy"
-                readOnly
-                aria-label="Invitation link"
-                value={`${window.location.origin}${window.location.pathname}?invite=${game.invite}`}
-                onFocus={(event) => event.target.select()}
-              />
-              <div className="locked-note">
-                <ShieldCheck size={16} /> Everyone can draw independently. No
-                repeats, no reshuffles.
-              </div>
+          <div className="organizer-controls">
+            <button className="button secondary full" onClick={copyInvite}>
+              <Copy size={15} /> Copy invitation link
+            </button>
+            <input
+              className="invite-copy"
+              readOnly
+              aria-label="Invitation link"
+              value={`${window.location.origin}${window.location.pathname}?invite=${game.invite}`}
+              onFocus={(event) => event.target.select()}
+            />
+            <div className="locked-note">
+              <ShieldCheck size={16} /> Everyone can draw independently. No
+              repeats, no reshuffles.
             </div>
-          )}
-        </div>
-      </div>
+          </div>
+        </section>
+      )}
       <ErrorMessage>{error}</ErrorMessage>
       {message && (
         <div className="form-success" role="status">
           {message}
         </div>
       )}
-    </Modal>
+    </section>
   );
 }
 
@@ -784,9 +871,11 @@ function Invitation({ token, user, onAuthenticated, onClose, onJoined }) {
   return (
     <Modal title="You're invited" onClose={onClose}>
       <div className="invitation-panel">
-        <span className="large-icon">
-          <Mail size={30} />
-        </span>
+        <div className="invitation-art" aria-hidden="true">
+          <span className="invitation-sparkle">✦</span>
+          <img src="/santa-and-reindeer.png" alt="" />
+          <span className="invitation-sparkle">✧</span>
+        </div>
         <span className="section-kicker">SOMETHING MERRY IS WAITING</span>
         <h2>You're on the nice list.</h2>
         {invitation ? (
@@ -859,6 +948,7 @@ function Preview({ onClose, onCreate }) {
   return (
     <Modal title="Try the magic" onClose={onClose}>
       <div className={`preview-panel ${opened ? "confetti" : ""}`}>
+        {opened && <RevealCelebration />}
         <span className="pill">JUST A LITTLE PREVIEW</span>
         <div className="preview-gift">
           <Gift size={65} strokeWidth={1} />
@@ -909,6 +999,10 @@ function App() {
   const [modal, setModal] = useState(null);
   const [authIntent, setAuthIntent] = useState("home");
   const [selectedGame, setSelectedGame] = useState(null);
+  const [selectedId, setSelectedId] = useState(
+    () => new URLSearchParams(window.location.search).get("exchange") || "",
+  );
+  const [gameError, setGameError] = useState("");
   const [tab, setTab] = useState("overview");
   const [mobileMenu, setMobileMenu] = useState(false);
   const [inviteToken, setInviteToken] = useState(
@@ -916,6 +1010,10 @@ function App() {
   );
   const [joinLink, setJoinLink] = useState("");
   const [joinError, setJoinError] = useState("");
+  const [deleteGame, setDeleteGame] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deletedIds = useRef(new Set());
   const user = session?.user?.is_anonymous ? null : session?.user;
   const userId = user?.id;
   const name =
@@ -937,6 +1035,7 @@ function App() {
         setGames([]);
         setSelectedGame(null);
         setModal(null);
+        setDeleteGame(null);
       }
     });
     return () => {
@@ -948,7 +1047,8 @@ function App() {
     if (!userId) return;
     setLoading(true);
     try {
-      setGames(await rpc("exchange_list"));
+      const result = await rpc("exchange_list");
+      setGames(result.filter((game) => !deletedIds.current.has(game.id)));
       setError("");
     } catch (err) {
       setError(err.message);
@@ -965,6 +1065,36 @@ function App() {
       clearInterval(interval);
     };
   }, [loadGames, userId]);
+  useEffect(() => {
+    function syncLocation() {
+      const params = new URLSearchParams(window.location.search);
+      setSelectedId(params.get("exchange") || "");
+      setInviteToken(params.get("invite") || "");
+      setSelectedGame(null);
+      setGameError("");
+      setModal(null);
+      setTab("exchanges");
+    }
+    window.addEventListener("popstate", syncLocation);
+    return () => window.removeEventListener("popstate", syncLocation);
+  }, []);
+  useEffect(() => {
+    if (!selectedId || !userId || selectedGame?.id === selectedId) return;
+    let active = true;
+    rpc("exchange_details", { p_id: selectedId })
+      .then((game) => {
+        if (active) {
+          setSelectedGame(game);
+          setGameError("");
+        }
+      })
+      .catch((err) => {
+        if (active) setGameError(err.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [selectedId, userId, selectedGame?.id]);
   function login(intent = "home") {
     setAuthIntent(intent);
     setModal("auth");
@@ -974,11 +1104,53 @@ function App() {
     else login("create");
   }
   function updateGame(game) {
-    setGames((previous) => [game, ...previous.filter((g) => g.id !== game.id)]);
+    setGames((previous) =>
+      deletedIds.current.has(game.id)
+        ? previous
+        : [game, ...previous.filter((g) => g.id !== game.id)],
+    );
+  }
+  function requestDelete(game) {
+    setDeleteError("");
+    setDeleteGame(game);
+  }
+  async function confirmDelete() {
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await rpc("delete_exchange", { p_id: deleteGame.id });
+      deletedIds.current.add(deleteGame.id);
+      setGames((previous) => previous.filter((g) => g.id !== deleteGame.id));
+      if (selectedId === deleteGame.id) showTab("exchanges");
+      setDeleteGame(null);
+    } catch (err) {
+      setDeleteError(err.message);
+    } finally {
+      setDeleting(false);
+    }
   }
   function openGame(game) {
+    window.history.pushState(
+      {},
+      "",
+      `?exchange=${encodeURIComponent(game.id)}`,
+    );
+    setSelectedId(game.id);
     setSelectedGame(game);
-    setModal("game");
+    setGameError("");
+    setInviteToken("");
+    setModal(null);
+    setMobileMenu(false);
+    window.scrollTo(0, 0);
+  }
+  function showTab(nextTab) {
+    if (selectedId) window.history.pushState({}, "", window.location.pathname);
+    setSelectedId("");
+    setSelectedGame(null);
+    setGameError("");
+    setTab(nextTab);
+    setMobileMenu(false);
+    window.scrollTo(0, 0);
   }
   function joined(game) {
     updateGame(game);
@@ -998,9 +1170,12 @@ function App() {
         throw new Error(
           "Paste a complete Dear Santa invitation link from your organizer.",
         );
+      setSelectedId("");
+      setSelectedGame(null);
+      setGameError("");
       setInviteToken(value);
       setModal(null);
-      window.history.replaceState({}, "", `?invite=${value}`);
+      window.history.pushState({}, "", `?invite=${value}`);
     } catch (err) {
       setJoinError(
         err instanceof TypeError
@@ -1022,7 +1197,7 @@ function App() {
   }
   const activeGames = games.filter((g) => !g.revealed).length;
   return (
-    <div className="app-shell">
+    <div className={`app-shell${selectedId ? " exchange-shell" : ""}`}>
       <aside className={`sidebar ${mobileMenu ? "mobile-open" : ""}`}>
         <a href="./" className="brand" aria-label="Dear Santa home">
           <span className="brand-mark">
@@ -1038,19 +1213,21 @@ function App() {
         </div>
         <nav aria-label="Main navigation">
           <button
-            className={tab === "overview" ? "nav-item active" : "nav-item"}
+            className={
+              !selectedId && tab === "overview" ? "nav-item active" : "nav-item"
+            }
             onClick={() => {
-              setTab("overview");
-              setMobileMenu(false);
+              showTab("overview");
             }}
           >
-            <LayoutGrid size={18} /> Overview <span className="nav-dot" />
+            <LayoutGrid size={18} /> Home <span className="nav-dot" />
           </button>
           <button
-            className={tab === "exchanges" ? "nav-item active" : "nav-item"}
+            className={
+              selectedId || tab === "exchanges" ? "nav-item active" : "nav-item"
+            }
             onClick={() => {
-              setTab("exchanges");
-              setMobileMenu(false);
+              showTab("exchanges");
             }}
           >
             <Gift size={18} /> My exchanges{" "}
@@ -1137,7 +1314,13 @@ function App() {
             </button>
             <span>Your workspace</span>
             <ChevronRight size={13} />
-            <strong>{tab === "overview" ? "Overview" : "My exchanges"}</strong>
+            <strong>
+              {selectedId
+                ? "Exchange"
+                : tab === "overview"
+                  ? "Overview"
+                  : "My exchanges"}
+            </strong>
           </div>
           <div className="topbar-right">
             <span className="holiday-tag">
@@ -1169,35 +1352,62 @@ function App() {
               </button>
             </div>
           )}
-          {tab === "overview" ? (
+          {selectedId ? (
+            user && selectedGame?.id === selectedId ? (
+              <GamePanel
+                key={selectedGame.id}
+                initialGame={selectedGame}
+                onClose={() => showTab("exchanges")}
+                onUpdate={updateGame}
+                onDelete={requestDelete}
+              />
+            ) : (
+              <section
+                className="empty-state exchange-loading"
+                aria-live="polite"
+              >
+                {booting || (user && !gameError) ? (
+                  <>
+                    <LoaderCircle className="spin" /> Loading your exchange…
+                  </>
+                ) : gameError ? (
+                  <>
+                    <h2>Couldn't open this exchange.</h2>
+                    <p>{gameError}</p>
+                    <button
+                      className="button secondary"
+                      onClick={() => showTab("exchanges")}
+                    >
+                      Back to my exchanges
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <h2>Log in to open your exchange.</h2>
+                    <p>Use the account associated with your invitation.</p>
+                    <button className="button primary" onClick={() => login()}>
+                      Log in
+                    </button>
+                  </>
+                )}
+              </section>
+            )
+          ) : tab === "overview" ? (
             <>
               <section className="hero-section">
                 <div className="hero-copy">
                   <span className="hero-eyebrow">
-                    <span className="tiny-spark">✦</span> GOOD PEOPLE. GREAT
-                    GIFTS. LITTLE SECRETS.
+                    <span className="tiny-spark">✦</span> A LITTLE MAGIC. A LOT
+                    OF MERRY.
                   </span>
                   <h1>
-                    A little mystery.
-                    <br />A lot of <em>merry.</em>
-                    <svg
-                      className="heading-underline"
-                      viewBox="0 0 200 16"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M3 9C54 0 129 1 195 7M34 14C85 6 140 7 172 11"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                      />
-                    </svg>
+                    Ready for
+                    <br />
+                    <em>Secret Santa</em>
                   </h1>
                   <p>
                     Your team's favorite holiday tradition, minus the planning.
-                    <br className="desktop-break" /> Gather your people. Draw a
-                    name. Make someone's day.
+                    Gather your people, draw a name, and make someone's day.
                   </p>
                   <div className="hero-actions">
                     <button className="button primary" onClick={create}>
@@ -1240,19 +1450,20 @@ function App() {
                   </div>
                 </div>
                 <div className="hero-illustration">
-                  <div className="art-caption">
-                    a little something,
-                    <br />
-                    <span>just for you</span>
-                    <Heart size={18} />
-                  </div>
-                  <GiftArt />
-                  <div className="illustration-seal">
-                    <span>THOUGHTFULLY</span>
-                    <Heart size={18} fill="currentColor" />
-                    <span>SECRETLY YOURS</span>
-                  </div>
+                  <ChristmasTreeArt />
                 </div>
+                <aside className="hero-note">
+                  <p>
+                    Exploring the joy, traditions, and wonderful spirit of the
+                    Christmas season.
+                  </p>
+                  <span className="hero-note-star" aria-hidden="true">
+                    ✦
+                  </span>
+                  <div className="hero-note-signoff">
+                    <Heart size={14} /> A little mystery. A lot of merry.
+                  </div>
+                </aside>
               </section>
               <div className="promise-strip">
                 <span>
@@ -1305,6 +1516,7 @@ function App() {
                         game={g}
                         index={i}
                         onClick={() => openGame(g)}
+                        onDelete={() => requestDelete(g)}
                       />
                     ))}
                   </div>
@@ -1424,6 +1636,7 @@ function App() {
                       game={g}
                       index={i}
                       onClick={() => openGame(g)}
+                      onDelete={() => requestDelete(g)}
                     />
                   ))}
                 </div>
@@ -1458,6 +1671,45 @@ function App() {
           </footer>
         </main>
       </div>
+      {deleteGame && (
+        <Modal
+          title="Delete exchange"
+          onClose={() => {
+            if (!deleting) setDeleteGame(null);
+          }}
+        >
+          <div className="form-heading">
+            <span className="section-kicker">THIS CANNOT BE UNDONE</span>
+            <h2>Delete {deleteGame.title}?</h2>
+            <p>
+              This permanently removes the exchange, invitations, assignments,
+              and wishlists for everyone.
+            </p>
+          </div>
+          <ErrorMessage>{deleteError}</ErrorMessage>
+          <div className="delete-confirm-actions">
+            <button
+              className="button secondary"
+              disabled={deleting}
+              onClick={() => setDeleteGame(null)}
+            >
+              Cancel
+            </button>
+            <button
+              className="button primary"
+              disabled={deleting}
+              onClick={confirmDelete}
+            >
+              {deleting ? (
+                <LoaderCircle size={16} className="spin" />
+              ) : (
+                <Trash2 size={16} />
+              )}
+              {deleting ? "Deleting…" : "Delete exchange"}
+            </button>
+          </div>
+        </Modal>
+      )}
       {modal === "auth" && (
         <AuthForm
           initialSignup={authIntent === "create"}
@@ -1478,15 +1730,7 @@ function App() {
           }}
         />
       )}
-      {modal === "game" && selectedGame && user && (
-        <GamePanel
-          key={selectedGame.id}
-          initialGame={selectedGame}
-          onClose={() => setModal(null)}
-          onUpdate={updateGame}
-        />
-      )}
-      {inviteToken && modal !== "game" && (
+      {inviteToken && !selectedId && (
         <Invitation
           key={inviteToken}
           token={inviteToken}
@@ -1594,38 +1838,51 @@ function ArrowUpRightIcon() {
   );
 }
 
-function ExchangeCard({ game, index, onClick }) {
+function ExchangeCard({ game, index, onClick, onDelete }) {
   const joined = game.players.filter((p) => p.joined).length;
   return (
-    <button
-      className={`exchange-card exchange-color-${index % 3}`}
-      onClick={onClick}
-    >
-      <div className="exchange-card-top">
-        <span className="card-icon">
-          <Gift size={24} strokeWidth={1.5} />
-        </span>
-        <span className={`status-badge ${game.started ? "live" : ""}`}>
-          {game.revealed ? "Secret safely kept" : "Ready to unwrap"}
-        </span>
-      </div>
-      <h3>{game.title}</h3>
-      <div className="exchange-card-meta">
-        <span>
-          <CalendarDays size={14} /> {dateLabel(game.date)}
-        </span>
-        <span>
-          <Gift size={14} /> {game.budget}
-        </span>
-      </div>
-      <div className="exchange-card-bottom">
-        <span>
-          <Users size={15} /> {joined}/{game.players.length} joined{" "}
-          {game.organizer ? "· You’re organizing" : ""}
-        </span>
-        <ArrowRight size={18} />
-      </div>
-    </button>
+    <div className="exchange-card-wrap">
+      <button
+        className={`exchange-card exchange-color-${index % 3} ${game.organizer ? "has-delete" : ""}`}
+        onClick={onClick}
+      >
+        <div className="exchange-card-top">
+          <span className="card-icon">
+            <Gift size={24} strokeWidth={1.5} />
+          </span>
+          <span className={`status-badge ${game.started ? "live" : ""}`}>
+            {game.revealed ? "Secret safely kept" : "Ready to unwrap"}
+          </span>
+        </div>
+        <h3>{game.title}</h3>
+        <div className="exchange-card-meta">
+          <span>
+            <CalendarDays size={14} /> {dateLabel(game.date)}
+          </span>
+          <span>
+            <Gift size={14} /> {game.budget}
+          </span>
+        </div>
+        <div className="exchange-card-bottom">
+          <span>
+            <Users size={15} />{" "}
+            {game.organizer
+              ? `${joined}/${game.players.length} joined · You’re organizing`
+              : "Your private exchange"}
+          </span>
+          {!game.organizer && <ArrowRight size={18} />}
+        </div>
+      </button>
+      {game.organizer && (
+        <button
+          className="exchange-card-delete"
+          onClick={onDelete}
+          aria-label={`Delete ${game.title}`}
+        >
+          <Trash2 size={15} /> Delete
+        </button>
+      )}
+    </div>
   );
 }
 

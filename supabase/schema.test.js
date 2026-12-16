@@ -91,11 +91,11 @@ test("the first participant draws immediately, without anybody else joining", as
   assert.equal(game.recipient, null);
   const entered = await join(game, 1);
   assert.deepEqual(entered.me, { name: users[1].name, email: users[1].email });
-  assert.equal(entered.players.filter((p) => p.joined).length, 2);
+  assert.deepEqual(entered.players, []);
   const revealed = await call("reveal_recipient", [game.id]);
   assert(revealed.recipient.name);
   assert.notEqual(revealed.recipient.email, users[1].email);
-  assert.equal(revealed.players.filter((p) => p.joined).length, 2);
+  assert.deepEqual(revealed.players, []);
 });
 
 test("uninvited accounts are rejected and invite previews do not disclose the roster", async () => {
@@ -180,7 +180,7 @@ test("client sessions cannot read tables, assign again, or reveal another player
   assert(game.invite);
   const entered = await join(game, 1);
   assert.equal(entered.invite, null);
-  assert(entered.players.every((p) => p.email === null));
+  assert.deepEqual(entered.players, []);
   assert.equal(entered.recipient, null);
   for (const table of ["assignments", "players", "player_sessions"]) {
     await assert.rejects(
@@ -202,6 +202,63 @@ test("client sessions cannot read tables, assign again, or reveal another player
     call("save_wishlist", [game.id, "Sneaky"]),
     /not a member/,
   );
+});
+
+test("only the organizer can delete an exchange and all its associated data", async () => {
+  const game = await create();
+  const other = await create();
+  await join(game, 1);
+  await call("reveal_recipient", [game.id]);
+  await call("save_wishlist", [game.id, "Books"]);
+  await assert.rejects(call("delete_exchange", [game.id]), /not its organizer/);
+  await asUser(9);
+  await assert.rejects(call("delete_exchange", [game.id]), /not its organizer/);
+  await db.exec("reset role; set role anon;");
+  await assert.rejects(call("delete_exchange", [game.id]), /permission denied/);
+  await asUser(0);
+  assert.equal((await call("exchange_details", [game.id])).id, game.id);
+  await call("delete_exchange", [game.id]);
+  await assert.rejects(call("delete_exchange", [game.id]), /not its organizer/);
+  assert(!(await call("exchange_list")).some((item) => item.id === game.id));
+  assert.equal((await call("exchange_details", [other.id])).id, other.id);
+  await assert.rejects(call("invitation_details", [game.invite]), /not found/);
+  await asUser(1);
+  assert(!(await call("exchange_list")).some((item) => item.id === game.id));
+  await assert.rejects(call("exchange_details", [game.id]), /not a member/);
+  await db.exec("reset role;");
+  for (const table of [
+    "exchanges",
+    "players",
+    "assignments",
+    "player_sessions",
+  ]) {
+    const column = table === "exchanges" ? "id" : "exchange_id";
+    const { rows } = await db.query(
+      `select count(*)::int as count from public.${table} where ${column} = $1`,
+      [game.id],
+    );
+    assert.equal(rows[0].count, 0, table);
+  }
+});
+
+test("only the organizer receives the guest roster in any exchange response", async () => {
+  const game = await create();
+  assert.equal(game.players.length, 3);
+  assert(game.players.some((player) => player.email === users[1].email));
+  const entered = await join(game, 1);
+  assert.deepEqual(entered.players, []);
+  assert.deepEqual((await call("exchange_details", [game.id])).players, []);
+  assert.deepEqual(
+    (await call("exchange_list")).find((item) => item.id === game.id).players,
+    [],
+  );
+  assert.deepEqual((await call("reveal_recipient", [game.id])).players, []);
+  assert.deepEqual(
+    (await call("save_wishlist", [game.id, "Books"])).players,
+    [],
+  );
+  await asUser(0);
+  assert.equal((await call("exchange_details", [game.id])).players.length, 3);
 });
 
 test("independent draws in different team sizes never repeat recipients or pick themselves", async () => {
@@ -236,7 +293,7 @@ test("repeat reveals and reopening from another browser preserve the same person
   const otherBrowser = await join(game, 1);
   assert.equal(otherBrowser.revealed, true);
   assert.deepEqual(otherBrowser.recipient, first.recipient);
-  assert.equal(otherBrowser.players.filter((p) => p.joined).length, 3);
+  assert.deepEqual(otherBrowser.players, []);
   await asUser(1);
   assert.deepEqual(
     (await call("exchange_details", [game.id])).recipient,

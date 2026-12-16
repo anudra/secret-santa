@@ -1,22 +1,23 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&family=DM+Serif+Display:ital@0;1&family=Caveat:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Sans:wght@400;450;500;550;600;650;700&family=Great+Vibes&display=swap");
 @import "tailwindcss";
 
 :root {
   font-family: "DM Sans", sans-serif;
-  color: #383a32;
-  background: #faf9f5;
+  color: #fff3e5;
+  background: #780d0c;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-weight: 400;
   font-size: 14px;
-  --red: #983b42;
-  --red-dark: #7d2d34;
-  --green: #4c604b;
-  --muted: #87867d;
-  --serif: "DM Serif Display", Georgia, serif;
-  --hand: "Caveat", cursive;
+  --red: #9c1f1b;
+  --red-dark: #6f100f;
+  --green: #466c4b;
+  --muted: #c6a99a;
+  --gold: #d7ad58;
+  --serif: "Cormorant Garamond", Georgia, serif;
+  --hand: "Great Vibes", cursive;
 }
 * {
   box-sizing: border-box;
@@ -24,6 +25,7 @@
 body {
   margin: 0;
   min-width: 360px;
+  background: #780d0c;
 }
 button,
 input,
@@ -53,7 +55,7 @@ textarea {
   outline-offset: 4px;
 }
 :focus-visible {
-  outline: 2px solid var(--red);
+  outline: 2px solid var(--gold);
 }
 a {
   color: inherit;
@@ -90,8 +92,8 @@ svg {
   vertical-align: middle;
 }
 ::selection {
-  background: #ecd3ce;
-  color: #753138;
+  background: #e6c46e;
+  color: #54100e;
 }
 .sr-only {
   position: absolute;

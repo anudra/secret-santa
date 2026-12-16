@@ -28,7 +28,7 @@ Knowing another player's email is no longer enough to open their draw: an establ
 
 **Without email verification, someone could register a teammate's email before that teammate does.** Passwords protect established accounts, but do not prove ownership of unverified email addresses. Keep invitations within a trusted team and have players register their own addresses. Private per-player invitation links are not implemented yet.
 
-The portal and invitations now use the same account session. Player games appear in that account's dashboard and return after login on another device. An organizer opening their own invitation retains organizer controls; another player's account cannot obtain those controls.
+The portal and invitations now use the same account session. Player games appear in that account's dashboard and return after login on another device. Exchanges open as dedicated pages, and can be reopened after a refresh while signed in. An organizer opening their own invitation retains organizer controls; another player's account cannot obtain those controls or receive the nice list.
 
 ## Run locally
 
@@ -64,7 +64,7 @@ The frontend cannot change this project setting. If it remains enabled, Supabase
 
 ### Upgrading an already-configured project
 
-**Rerun the updated SQL script, enable Email/password, and turn Confirm email OFF.** No database reset is needed. Existing password accounts and their games remain available; previously assigned recipients remain unchanged. Old games waiting for everyone to join become drawable on the next entry or reveal, without waiting for the rest of the team.
+**Rerun the updated SQL script, enable Email/password, and turn Confirm email OFF.** The updated script is required for organizer-only deletion and to restrict the nice-list roster in database responses to organizers; the page hides it from other players even before the script is applied. No database reset is needed. Existing password accounts and their games remain available; previously assigned recipients remain unchanged. Old games waiting for everyone to join become drawable on the next entry or reveal, without waiting for the rest of the team.
 
 The upgrade removes the old email-selecting join RPC and revokes anonymous or mismatched memberships. Account email matching is checked on every private read, reveal, and wishlist update, including old sessions. Former anonymous players must create an account with their invited email and reopen the same invitation; they regain their own permanent draw and wishlist, not another player's.
 
@@ -88,6 +88,8 @@ Sources: [Supabase pricing](https://supabase.com/pricing), [Password authenticat
 
 Log back into the organizer account to restore organizer controls, including the full email roster and invitation sharing.
 
+Organizers can delete an exchange from its card or page after confirming. Deletion permanently removes the exchange, invitations, assignments, and wishlists for every participant; players cannot delete an exchange.
+
 Two teammates can have the same display name; roster identities are distinguished by normalized email. Multiple browsers logged into the same account can independently revisit that player's permanent assignment.
 
 ## Assignment and database rules
@@ -100,10 +102,12 @@ Two teammates can have the same display name; roster identities are distinguishe
 - Creating a game checks the actual account in `auth.users` and rejects anonymous users. Organizer name/email come from that account, not arbitrary fields supplied by a guest.
 - Invite previews disclose only the event title, budget, date, and status. Joining requires a non-anonymous authenticated account whose email matches the roster.
 - Every private response or update checks membership against the current account email. Even the organizer's ordinary game response includes only their own recipient after revealing, not the full assignment list. The private account-player helper is not callable by clients.
+- Only organizers receive the nice-list roster. Other players receive an empty roster, plus their own recipient after revealing.
+- Only the organizer can delete an exchange. The database removes its assignments and associated participant data atomically.
 - Project administrators with database access can inherently read database data.
 - Multiple browser sessions for the same account reuse the same player without creating extra players, consuming another recipient, or revoking the first browser's access.
 
-The dashboard refreshes every 20 seconds; open game panels have a refresh button.
+The dashboard refreshes every 20 seconds; organizers can refresh the nice list on an open exchange page.
 
 ## Validate
 

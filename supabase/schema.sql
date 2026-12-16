@@ -88,12 +88,12 @@ begin
     'invite', case when g.organizer_id = auth.uid() then g.invite_token else null end,
     'me', jsonb_build_object('name', me.name, 'email', me.email),
     'wishlist', me.wishlist, 'revealed', me.revealed,
-    'players', (select jsonb_agg(jsonb_build_object(
+    'players', case when g.organizer_id = auth.uid() then (select jsonb_agg(jsonb_build_object(
       'id', p.id, 'name', p.name,
       'joined', exists(select 1 from public.player_sessions s where s.player_id = p.id),
-      'email', case when g.organizer_id = auth.uid() then p.email else null end,
+      'email', p.email,
       'revealed', p.revealed, 'me', p.id = me.id
-    ) order by p.name) from public.players p where p.exchange_id = g.id),
+    ) order by p.name) from public.players p where p.exchange_id = g.id) else '[]'::jsonb end,
     'recipient', case when me.revealed then (
       select jsonb_build_object('name', p.name, 'email', p.email, 'wishlist', p.wishlist)
       from public.assignments a join public.players p on p.id = a.recipient_id
@@ -230,13 +230,24 @@ begin
   return public.exchange_details(p_id);
 end $$;
 
+create or replace function public.delete_exchange(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform 1 from public.exchanges
+    where id = p_id and organizer_id = auth.uid() for update;
+  if not found then raise exception 'Exchange not found or you are not its organizer.'; end if;
+  perform public.account_player(p_id);
+  delete from public.assignments where exchange_id = p_id;
+  delete from public.exchanges where id = p_id;
+end $$;
+
 revoke all on function public.exchange_details(uuid), public.exchange_list(),
   public.account_player(uuid), public.assign_exchange(uuid), public.create_exchange(text,text,date,text,jsonb),
   public.invitation_details(text), public.join_exchange(text), public.reveal_recipient(uuid),
-  public.save_wishlist(uuid,text) from public, anon, authenticated;
+  public.save_wishlist(uuid,text), public.delete_exchange(uuid) from public, anon, authenticated;
 grant execute on function public.invitation_details(text) to anon, authenticated;
 grant execute on function public.exchange_details(uuid), public.exchange_list(),
   public.create_exchange(text,text,date,text,jsonb), public.join_exchange(text),
-  public.reveal_recipient(uuid), public.save_wishlist(uuid,text) to authenticated;
+  public.reveal_recipient(uuid), public.save_wishlist(uuid,text), public.delete_exchange(uuid) to authenticated;
 
 commit;
