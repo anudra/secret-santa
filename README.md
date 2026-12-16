@@ -1,21 +1,34 @@
 # Dear Santa
 
-A warm, animated Secret Santa app for your team. React + Vite + Supabase Free. **No passwords, signup screens, verification emails, SMTP, or custom server.**
+A warm, animated Secret Santa app for your team. React + Vite + Supabase Free, with two separate entry paths:
+
+- **Main portal:** email/password signup and login to create and manage exchanges.
+- **Invitation link:** log in or create a player account using the invited email, then see the organizer-entered name and draw immediately. Signup asks for email, password, and confirm password. No email verification.
+
+No custom backend or email-invitation service is required.
+
+## The organizer portal
+
+Anyone can sign up with their name, email, password, and confirm password, or log in to an existing account. Creating an exchange requires a non-anonymous account; the database enforces this, not just the UI.
+
+The organizer is automatically included as a player using their account's name/email. Their games and organizer controls are associated with their account and return when they log in from another device.
 
 ## The player experience
 
 1. Open the invitation link from the team chat.
-2. Enter the email the organizer added.
+2. Log in with email/password, or sign up with email/password/confirm password. Use the email the organizer added; passwords must have at least 10 characters.
 3. See **"Hi [organizer-entered name], welcome!"**
 4. Open your animated envelope and see your assigned person immediately.
 
 Nobody has to wait for other players to join or for the organizer to start the draw. Reloading, clicking twice, or reopening from another device always returns the same assigned person.
 
-### Important: email entry is not verified identity
+### Account access and the no-verification trade-off
 
-This is deliberately low-friction **invitation-link + email access**, not secure email authentication. Anyone with the invitation link who knows a listed email can open that person's draw or change their wishlist. The UI does not claim email ownership is verified. Keep the link inside your trusted team; do not use this model for sensitive information.
+Knowing another player's email is no longer enough to open their draw: an established account requires its password. The database derives the player's email from the authenticated account, never an arbitrary email supplied to the invitation RPC. Switching players requires signing out and authenticating the other account.
 
-Behind the scenes, Supabase creates a passwordless **anonymous browser session** automatically. Players never interact with an account screen. An anonymous session has no verified email; email entry only looks up the organizer's roster.
+**Without email verification, someone could register a teammate's email before that teammate does.** Passwords protect established accounts, but do not prove ownership of unverified email addresses. Keep invitations within a trusted team and have players register their own addresses. Private per-player invitation links are not implemented yet.
+
+The portal and invitations now use the same account session. Player games appear in that account's dashboard and return after login on another device. An organizer opening their own invitation retains organizer controls; another player's account cannot obtain those controls.
 
 ## Run locally
 
@@ -31,8 +44,8 @@ The interface and explicitly labeled reveal preview work without a connection. R
 ## Connect your free Supabase project
 
 1. Create a **Free** organization/project at [Supabase](https://supabase.com). Do not select Pro or enable paid add-ons.
-2. In **SQL Editor**, run [supabase/schema.sql](supabase/schema.sql). It supports both fresh projects and upgrades from the previous password-based version, without deleting existing games or changing existing assignments.
-3. Under **Authentication → Sign In / Providers**, enable **Anonymous Sign-Ins**. There is no need to enable email/password signup, configure SMTP, or change email-confirmation settings.
+2. In **SQL Editor**, run [supabase/schema.sql](supabase/schema.sql). It supports fresh projects and upgrades without deleting existing games or changing existing assignments.
+3. Under **Authentication → Sign In / Providers**, enable **Email/password** with new signups enabled. Set the minimum password length to **10** to match the form, and turn **Confirm email OFF**. Anonymous Sign-Ins are no longer used and can be disabled.
 4. Copy the project's **Project URL** and **publishable key** (legacy public `anon` keys also work). Never put a secret or `service_role` key in the frontend.
 5. Create `.env.local` yourself in the project root:
 
@@ -41,32 +54,41 @@ The interface and explicitly labeled reveal preview work without a connection. R
    VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
    ```
 
-6. Restart `npm run dev`. The app creates anonymous sessions only when someone creates or enters an exchange, not on every page view.
+6. Configure the Supabase Site URL and allowed redirect URLs for your deployed site and local development URL, then restart `npm run dev`.
+
+### No verification emails
+
+**Disable Confirm email before testing signup.** This applies to both organizers and players: signup should create a password-protected account and an immediate login session. No SMTP provider, verification step, or paid add-on is required.
+
+The frontend cannot change this project setting. If it remains enabled, Supabase may send a confirmation email and return no session; the app reports the configuration problem instead of claiming signup succeeded. Existing accounts created while confirmation was required may still need administrator attention before they can log in.
 
 ### Upgrading an already-configured project
 
-**Rerun the updated SQL script and enable Anonymous Sign-Ins.** No database reset is needed. Old joined accounts retain their existing browser-session access; previously assigned recipients remain unchanged. Old games waiting for everyone to join become drawable on the next entry or reveal, without waiting for the rest of the team.
+**Rerun the updated SQL script, enable Email/password, and turn Confirm email OFF.** No database reset is needed. Existing password accounts and their games remain available; previously assigned recipients remain unchanged. Old games waiting for everyone to join become drawable on the next entry or reveal, without waiting for the rest of the team.
 
-The old password login/signup UI and manual start RPC are removed. Existing Supabase users do not need to be deleted.
+The upgrade removes the old email-selecting join RPC and revokes anonymous or mismatched memberships. Account email matching is checked on every private read, reveal, and wishlist update, including old sessions. Former anonymous players must create an account with their invited email and reopen the same invitation; they regain their own permanent draw and wishlist, not another player's.
+
+The intermediate version also allowed anonymous organizers. Their games and assignments remain, but a new account does not inherit that anonymous organizer identity. Existing Supabase users do not need to be deleted. Previously exposed results cannot be made secret retroactively; create a new exchange if earlier email-only access compromised a game.
 
 ### Free-tier limits
 
-As checked December 2026: 50,000 monthly active users, 500 MB database, 5 GB egress, and up to two active free projects. Anonymous sessions count toward Auth usage. Free projects may pause after **one week of inactivity**; resume yours before your event. Limits and terms can change. Stay on Free and avoid paid upgrades/add-ons. Typical small-team exchanges use a tiny fraction of these limits.
+As checked December 2026: 50,000 monthly active users, 500 MB database, 5 GB egress, and up to two active free projects. Free projects may pause after **one week of inactivity**; resume yours before your event. Limits and terms can change. Stay on Free and avoid paid upgrades/add-ons. Typical small-team exchanges use a tiny fraction of these limits.
 
-Anonymous signup is rate-limited by Supabase (including per-IP limits). Many teammates on the same corporate network may need to stagger their first entries or have the project administrator check Auth rate limits. CAPTCHA/Turnstile can be enabled for abuse protection on a public deployment, but the current app does not include a CAPTCHA widget; enabling it without adding that widget will block session creation. Invitations are intended for a trusted private team.
+Supabase Auth has signup/login rate limits; have the project administrator check them before a company-wide event. CAPTCHA/Turnstile can be enabled for abuse protection on a public deployment, but the current app does not include a CAPTCHA widget; enabling it without adding that widget will block signup/login. Invitations are intended for a trusted private team.
 
-Sources: [Supabase pricing](https://supabase.com/pricing), [Anonymous sign-ins](https://supabase.com/docs/guides/auth/auth-anonymous), [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits).
+Sources: [Supabase pricing](https://supabase.com/pricing), [Password authentication](https://supabase.com/docs/guides/auth/passwords), [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits).
 
 ## Organize an exchange
 
-1. Select **Create an exchange**. Enter your name/email, game title, budget, date, and at least two teammates. You are included as a player automatically.
-2. Check the guest list before creating: names/emails are final when the game is created.
-3. Copy the invitation link from the game panel into your group chat. This remains available after people draw.
-4. Players enter their email and draw individually, in any order. They can add a wishlist before or after drawing.
+1. Sign up or log in through the main portal.
+2. Select **Create an exchange**. Enter the game title, budget, date, and at least two teammates. You are included automatically using your account profile.
+3. Check the guest list before creating: names/emails are final when the game is created.
+4. Copy the invitation link from the game panel into your group chat. This remains available after people draw.
+5. Players log in or sign up with their invited email and draw individually, in any order. They can add a wishlist before or after drawing.
 
-Keep the organizer's original browser session: it holds organizer access, including the full email roster and invitation-sharing controls. Entering the organizer's email from a new browser restores **only their player draw**, not organizer permissions. There is no verified account recovery. The **Leave this browser session** action warns before clearing access. Save the invitation link before leaving or clearing browser storage.
+Log back into the organizer account to restore organizer controls, including the full email roster and invitation sharing.
 
-Two teammates can have the same display name; identities are distinguished by normalized email. A browser can reopen a different listed email through the invitation form; it then displays that player's view for that game. Multiple browsers may independently revisit the same player's permanent assignment.
+Two teammates can have the same display name; roster identities are distinguished by normalized email. Multiple browsers logged into the same account can independently revisit that player's permanent assignment.
 
 ## Assignment and database rules
 
@@ -75,10 +97,11 @@ Two teammates can have the same display name; identities are distinguished by no
 - A row lock (`FOR UPDATE`) serializes assignment for legacy pending games. Once assigned, games cannot be redrawn.
 - Unique constraints prevent duplicate recipients/givers. Composite foreign keys keep assignments inside their own exchange.
 - RLS is enabled on every application table; direct client table privileges are revoked. Clients can call only the exposed RPCs. The assignment helper is not callable by clients.
-- Invite previews disclose only the event title, budget, date, and status. An email lookup must match the roster.
-- Player-session membership controls the returned view. Even the organizer's ordinary game response includes only their own recipient after revealing, not the full assignment list. However, **link + known email can impersonate a player**, as explained above.
+- Creating a game checks the actual account in `auth.users` and rejects anonymous users. Organizer name/email come from that account, not arbitrary fields supplied by a guest.
+- Invite previews disclose only the event title, budget, date, and status. Joining requires a non-anonymous authenticated account whose email matches the roster.
+- Every private response or update checks membership against the current account email. Even the organizer's ordinary game response includes only their own recipient after revealing, not the full assignment list. The private account-player helper is not callable by clients.
 - Project administrators with database access can inherently read database data.
-- Multiple browser sessions can map to the same player without creating extra players, consuming another recipient, or revoking the first browser's access.
+- Multiple browser sessions for the same account reuse the same player without creating extra players, consuming another recipient, or revoking the first browser's access.
 
 The dashboard refreshes every 20 seconds; open game panels have a refresh button.
 
@@ -90,7 +113,30 @@ npm test
 npm run build
 ```
 
-Tests execute the actual SQL schema and functions in PGlite (local PostgreSQL WASM), with simulated anonymous Supabase auth sessions. They cover immediate individual draws, organizer-provided names, email normalization, invalid input and transactional rollback, private views, unique/no-self assignments across multiple team sizes, overlapping reveals, stable multi-device revisits, wishlists, and non-destructive schema upgrades. Local tests do not configure your hosted Supabase project or replace a multi-connection load test.
+The default tests execute the actual SQL schema and functions in PGlite (local PostgreSQL WASM), with simulated account and legacy anonymous Supabase identities. They cover account-only creation and entry, rejected email switching, invalidated anonymous/mismatched memberships, organizer identity and restored access, immediate individual draws, organizer-provided participant names, email normalization, transactional rollback, private views, unique/no-self assignments, overlapping reveals, stable account revisits, wishlists, and non-destructive upgrades.
+
+### Real PostgreSQL concurrency verification (optional)
+
+With Docker running, start a disposable, isolated database in one terminal:
+
+```powershell
+docker run --rm --name dear-santa-verify --network none --memory 512m --cpus 1 --pids-limit 100 -e POSTGRES_HOST_AUTH_METHOD=trust postgres:17-alpine
+```
+
+Once PostgreSQL is accepting connections, use another terminal:
+
+```powershell
+$env:SANTA_POSTGRES_CONTAINER = "dear-santa-verify"
+npm run test:concurrency
+docker stop dear-santa-verify
+Remove-Item Env:\SANTA_POSTGRES_CONTAINER
+```
+
+Use **only a disposable test container**, never a production database container. No host ports or volumes are mounted. The test creates and drops its own database, then the container is removed when stopped. Without the environment variable, this opt-in suite is skipped.
+
+This suite runs the actual schema in PostgreSQL with separate connections and independently scoped player identities. It deliberately keeps player A's transaction open, observes player B waiting on a database lock, then verifies that they receive distinct permanent recipients and that no assignments changed. It also checks that the database rejects a forced duplicate recipient and validates 64 randomized games, including 100 players. Random-output variation is a sanity check, not a statistical certification of the random generator.
+
+These local checks do not configure or test your deployed Supabase Auth/SMTP settings. Apply the current SQL schema to your hosted project for the same database guarantees.
 
 ## Deploy without a custom backend
 
@@ -99,7 +145,8 @@ Use a static host whose free plan permits your intended company/internal use; Cl
 - Build command: `npm run build`
 - Output directory: `dist`
 - Set both `VITE_SUPABASE_*` variables in the host's environment before building.
-- Run the current SQL script and enable Anonymous Sign-Ins in the connected Supabase project.
+- Run the current SQL script, enable Email/password, and disable Confirm email.
+- Configure Auth redirect settings as above. Anonymous Sign-Ins are not required.
 - Share invitation links from the deployed HTTPS site, not localhost.
 
-Query-string invitations need no client-side route rewrite. Fonts use Google Fonts with system/Georgia fallbacks; illustrations are local SVG/CSS. No email delivery service is used.
+Query-string invitations need no client-side route rewrite. Fonts use Google Fonts with system/Georgia fallbacks; illustrations are local SVG/CSS. No email delivery service is used for player invitations.

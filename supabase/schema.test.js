@@ -5,7 +5,7 @@ import { PGlite } from "@electric-sql/pglite";
 
 let db;
 let schema;
-const users = Array.from({ length: 10 }, (_, i) => ({
+const users = Array.from({ length: 11 }, (_, i) => ({
   id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
   name: i === 2 ? "Teammate 1" : `Teammate ${i}`,
   email: `person${i}@company.test`,
@@ -30,8 +30,6 @@ function creationArgs(players) {
     "2099-12-25",
     "Something thoughtful.",
     JSON.stringify(players),
-    users[0].name,
-    users[0].email,
   ];
 }
 async function create(count = 3) {
@@ -43,9 +41,9 @@ async function create(count = 3) {
     ),
   );
 }
-async function join(game, index, email = users[index].email) {
+async function join(game, index) {
   await asUser(index);
-  return call("join_exchange", [game.invite, email]);
+  return call("join_exchange", [game.invite]);
 }
 
 before(async () => {
@@ -54,16 +52,27 @@ before(async () => {
     create role anon;
     create role authenticated;
     create schema auth;
-    create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb);
+    create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb, is_anonymous boolean);
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
     $$;
     grant usage on schema public, auth to anon, authenticated;
     grant execute on function auth.uid() to anon, authenticated;
   `);
-  // Anonymous Supabase users have no verified email or organizer-provided name.
-  for (const user of users) {
-    await db.query("insert into auth.users values ($1,null,'{}')", [user.id]);
+  for (const [index, user] of users.entries()) {
+    const permanent = index !== 10;
+    await db.query("insert into auth.users values ($1,$2,$3,$4)", [
+      user.id,
+      permanent ? (index === 1 ? user.email.toUpperCase() : user.email) : null,
+      JSON.stringify(
+        permanent
+          ? {
+              name: index === 0 || index === 8 ? user.name : `Account ${index}`,
+            }
+          : {},
+      ),
+      !permanent,
+    ]);
   }
   schema = await readFile(new URL("./schema.sql", import.meta.url), "utf8");
   await db.exec(schema);
@@ -80,7 +89,7 @@ test("the first participant draws immediately, without anybody else joining", as
   assert.equal(game.started, true);
   assert.equal(game.players.filter((p) => p.joined).length, 1);
   assert.equal(game.recipient, null);
-  const entered = await join(game, 1, `  ${users[1].email.toUpperCase()}  `);
+  const entered = await join(game, 1);
   assert.deepEqual(entered.me, { name: users[1].name, email: users[1].email });
   assert.equal(entered.players.filter((p) => p.joined).length, 2);
   const revealed = await call("reveal_recipient", [game.id]);
@@ -89,16 +98,16 @@ test("the first participant draws immediately, without anybody else joining", as
   assert.equal(revealed.players.filter((p) => p.joined).length, 2);
 });
 
-test("invalid emails are rejected and invite previews do not disclose the roster", async () => {
+test("uninvited accounts are rejected and invite previews do not disclose the roster", async () => {
   const game = await create();
   await asUser(9);
   await assert.rejects(
-    call("join_exchange", [game.invite, users[9].email]),
+    call("join_exchange", [game.invite]),
     /not on the guest list/,
   );
   await assert.rejects(
-    call("join_exchange", [game.invite, "not-an-email"]),
-    /email your organizer/,
+    call("join_exchange", [game.invite, users[1].email]),
+    /does not exist/,
   );
   await assert.rejects(call("exchange_details", [game.id]), /not a member/);
   await db.exec("reset role; set role anon;");
@@ -114,7 +123,7 @@ test("invalid emails are rejected and invite previews do not disclose the roster
     /permission denied/,
   );
   await assert.rejects(
-    call("join_exchange", [game.invite, users[1].email]),
+    call("join_exchange", [game.invite]),
     /permission denied/,
   );
   await assert.rejects(
@@ -123,7 +132,27 @@ test("invalid emails are rejected and invite previews do not disclose the roster
   );
 });
 
-test("invalid guest lists and organizer details roll back the entire exchange", async () => {
+test("only portal accounts create games, using their account identity", async () => {
+  await asUser(10);
+  const initial = await call("exchange_list");
+  await assert.rejects(
+    call("create_exchange", creationArgs(users.slice(2, 4))),
+    /sign up or log in/,
+  );
+  assert.equal((await call("exchange_list")).length, initial.length);
+  await asUser(8);
+  const game = await call("create_exchange", creationArgs(users.slice(1, 3)));
+  assert.deepEqual(game.me, { name: users[8].name, email: users[8].email });
+  assert.equal(game.organizer, true);
+  await asUser(0);
+  await assert.rejects(call("exchange_details", [game.id]), /not a member/);
+  await asUser(8);
+  assert(
+    (await call("exchange_list")).some((g) => g.id === game.id && g.organizer),
+  );
+});
+
+test("invalid guest lists roll back the entire exchange", async () => {
   const initial = await call("exchange_list");
   await assert.rejects(
     call(
@@ -143,12 +172,6 @@ test("invalid guest lists and organizer details roll back the entire exchange", 
     /valid email/,
   );
   await assert.rejects(call("create_exchange", creationArgs([])), /2-99/);
-  const invalidOrganizer = creationArgs(users.slice(1, 3));
-  invalidOrganizer[6] = "invalid";
-  await assert.rejects(
-    call("create_exchange", invalidOrganizer),
-    /valid organizer email/,
-  );
   assert.equal((await call("exchange_list")).length, initial.length);
 });
 
@@ -166,6 +189,7 @@ test("client sessions cannot read tables, assign again, or reveal another player
     );
   }
   await assert.rejects(call("assign_exchange", [game.id]), /permission denied/);
+  await assert.rejects(call("account_player", [game.id]), /permission denied/);
   await assert.rejects(
     db.query("update public.exchanges set started=false where id=$1", [
       game.id,
@@ -207,20 +231,97 @@ test("repeat reveals and reopening from another browser preserve the same person
   const first = await call("reveal_recipient", [game.id]);
   const repeated = await call("reveal_recipient", [game.id]);
   assert.deepEqual(repeated.recipient, first.recipient);
-  // A new anonymous browser can enter the same invited email without verification.
-  // This is intentional link+email access, not authenticated email ownership.
-  const otherBrowser = await join(game, 9, users[1].email);
+  await asUser(2);
+  await call("join_exchange", [game.invite]);
+  const otherBrowser = await join(game, 1);
   assert.equal(otherBrowser.revealed, true);
   assert.deepEqual(otherBrowser.recipient, first.recipient);
-  assert.equal(otherBrowser.players.filter((p) => p.joined).length, 2);
+  assert.equal(otherBrowser.players.filter((p) => p.joined).length, 3);
   await asUser(1);
   assert.deepEqual(
     (await call("exchange_details", [game.id])).recipient,
     first.recipient,
   );
-  const organizerEmail = await join(game, 9, users[0].email);
-  assert.equal(organizerEmail.organizer, false);
-  assert.equal(organizerEmail.invite, null);
+  await asUser(9);
+  await assert.rejects(
+    call("join_exchange", [game.invite, users[0].email]),
+    /does not exist/,
+  );
+  await assert.rejects(
+    call("join_exchange", [game.invite]),
+    /not on the guest list/,
+  );
+  await asUser(0);
+  const portalView = await call("exchange_details", [game.id]);
+  assert.deepEqual(portalView.me, {
+    name: users[0].name,
+    email: users[0].email,
+  });
+  assert.equal(portalView.organizer, true);
+  assert.equal(portalView.invite, game.invite);
+});
+
+test("one signed-in account cannot switch to another player's email", async () => {
+  const game = await create();
+  await join(game, 1);
+  const first = await call("reveal_recipient", [game.id]);
+  await assert.rejects(
+    call("join_exchange", [game.invite, users[2].email]),
+    /does not exist/,
+  );
+  const own = await call("join_exchange", [game.invite]);
+  assert.equal(own.me.email, users[1].email);
+  assert.deepEqual(own.recipient, first.recipient);
+  await join(game, 2);
+  const other = await call("reveal_recipient", [game.id]);
+  assert.equal(other.me.email, users[2].email);
+  assert.notEqual(other.recipient.email, first.recipient.email);
+});
+
+test("legacy anonymous or mismatched memberships cannot read or modify another draw", async () => {
+  const game = await create();
+  await join(game, 1);
+  const original = await call("reveal_recipient", [game.id]);
+  await db.exec("reset role;");
+  const {
+    rows: [player],
+  } = await db.query(
+    "select id from public.players where exchange_id=$1 and email=$2",
+    [game.id, users[1].email],
+  );
+  for (const index of [9, 10]) {
+    await db.query("insert into public.player_sessions values($1,$2,$3)", [
+      game.id,
+      users[index].id,
+      player.id,
+    ]);
+    await asUser(index);
+    const denied = index === 10 ? /sign up or log in/ : /not a member/;
+    await assert.rejects(call("exchange_details", [game.id]), denied);
+    await assert.rejects(call("reveal_recipient", [game.id]), denied);
+    await assert.rejects(call("save_wishlist", [game.id, "Not mine"]), denied);
+    assert.equal(
+      (await call("exchange_list")).some((g) => g.id === game.id),
+      false,
+    );
+    if (index === 10)
+      await assert.rejects(
+        call("join_exchange", [game.invite]),
+        /sign up or log in/,
+      );
+    await db.exec("reset role;");
+  }
+  await db.exec(schema);
+  const { rows } = await db.query(
+    "select user_id from public.player_sessions where exchange_id=$1 and user_id=any($2::uuid[])",
+    [game.id, [users[9].id, users[10].id]],
+  );
+  assert.equal(rows.length, 0);
+  await asUser(1);
+  assert.deepEqual(
+    (await call("exchange_details", [game.id])).recipient,
+    original.recipient,
+  );
 });
 
 test("overlapping reveal requests always return one stable assignment", async () => {

@@ -51,20 +51,37 @@ insert into public.player_sessions(exchange_id, user_id, player_id)
   select exchange_id, user_id, id from public.players where user_id is not null
   on conflict (exchange_id, user_id) do nothing;
 
+-- Revoke memberships claimed by anonymous sessions or by entering another account's email.
+delete from public.player_sessions s using public.players p, auth.users u
+  where s.player_id = p.id and s.user_id = u.id
+  and (coalesce(u.is_anonymous, false) or u.email is null or lower(trim(u.email)) <> p.email);
+
 alter table public.exchanges enable row level security;
 alter table public.players enable row level security;
 alter table public.assignments enable row level security;
 alter table public.player_sessions enable row level security;
 revoke all on public.exchanges, public.players, public.assignments, public.player_sessions from anon, authenticated;
 
+create or replace function public.account_player(p_id uuid)
+returns public.players language plpgsql security definer set search_path = '' as $$
+declare u auth.users; me public.players;
+begin
+  select * into u from auth.users where id = auth.uid();
+  if u.id is null or coalesce(u.is_anonymous, false) or u.email is null then
+    raise exception 'Please sign up or log in with your invited email.';
+  end if;
+  select p.* into me from public.players p join public.player_sessions s on s.player_id = p.id
+    where s.exchange_id = p_id and s.user_id = u.id and p.email = lower(trim(u.email));
+  if me.id is null then raise exception 'Your account is not a member of this exchange. Open the invitation with your invited email.'; end if;
+  return me;
+end $$;
+
 create or replace function public.exchange_details(p_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare g public.exchanges; me public.players; result jsonb;
 begin
   select * into g from public.exchanges where id = p_id;
-  select p.* into me from public.players p join public.player_sessions s on s.player_id = p.id
-    where s.exchange_id = p_id and s.user_id = auth.uid();
-  if me.id is null then raise exception 'You are not a member of this exchange.'; end if;
+  me := public.account_player(p_id);
   select jsonb_build_object(
     'id', g.id, 'title', g.title, 'budget', g.budget, 'date', g.exchange_date,
     'note', g.note, 'started', g.started, 'organizer', g.organizer_id = auth.uid(),
@@ -89,7 +106,10 @@ end $$;
 create or replace function public.exchange_list()
 returns jsonb language sql security definer set search_path = '' as $$
   select coalesce(jsonb_agg(public.exchange_details(g.id) order by g.created_at desc), '[]'::jsonb)
-  from public.exchanges g join public.player_sessions s on s.exchange_id = g.id where s.user_id = auth.uid();
+  from public.exchanges g join public.player_sessions s on s.exchange_id = g.id
+    join public.players p on p.id = s.player_id join auth.users u on u.id = s.user_id
+    where u.id = auth.uid() and not coalesce(u.is_anonymous, false)
+    and p.email = lower(trim(u.email));
 $$;
 
 -- Private helper: called only after the caller has passed membership checks.
@@ -111,25 +131,21 @@ begin
   update public.exchanges set started = true where id = p_id;
 end $$;
 
-drop function if exists public.create_exchange(text,text,date,text,jsonb);
-drop function if exists public.join_exchange(text);
+drop function if exists public.create_exchange(text,text,date,text,jsonb,text,text);
+drop function if exists public.join_exchange(text,text);
 drop function if exists public.start_exchange(uuid);
 
 create or replace function public.create_exchange(
-  p_title text, p_budget text, p_date date, p_note text, p_players jsonb,
-  p_organizer_name text, p_organizer_email text
+  p_title text, p_budget text, p_date date, p_note text, p_players jsonb
 )
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare v_id uuid; v_player_id uuid; p jsonb; v_email text; v_name text;
+declare v_id uuid; v_player_id uuid; p jsonb; v_email text; v_name text; u auth.users; organizer_name text;
 begin
-  if auth.uid() is null then raise exception 'Your browser session is missing. Please try again.'; end if;
-  p_organizer_name := trim(p_organizer_name);
-  p_organizer_email := lower(trim(p_organizer_email));
-  if p_organizer_name is null or char_length(p_organizer_name) not between 1 and 60 or
-    p_organizer_email is null or char_length(p_organizer_email) > 254 or
-    p_organizer_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
-    raise exception 'Enter your name and a valid organizer email.';
+  select * into u from auth.users where id = auth.uid();
+  if u.id is null or coalesce(u.is_anonymous, false) or u.email is null then
+    raise exception 'Please sign up or log in to the portal to create an exchange.';
   end if;
+  organizer_name := left(coalesce(nullif(trim(u.raw_user_meta_data->>'name'), ''), split_part(u.email, '@', 1)), 60);
   if p_title is null or char_length(trim(p_title)) not between 1 and 80
     or p_budget is null or char_length(trim(p_budget)) not between 1 and 40
     or p_note is null or char_length(p_note) > 1000
@@ -145,7 +161,7 @@ begin
   insert into public.exchanges(organizer_id, title, budget, exchange_date, note)
     values(auth.uid(), trim(p_title), trim(p_budget), p_date, trim(p_note)) returning id into v_id;
   insert into public.players(exchange_id, user_id, name, email)
-    values(v_id, auth.uid(), p_organizer_name, p_organizer_email) returning id into v_player_id;
+    values(v_id, auth.uid(), organizer_name, lower(u.email)) returning id into v_player_id;
   insert into public.player_sessions(exchange_id, user_id, player_id)
     values(v_id, auth.uid(), v_player_id);
   for p in select value from jsonb_array_elements(p_players) loop
@@ -175,21 +191,18 @@ begin
   return result;
 end $$;
 
-create or replace function public.join_exchange(p_token text, p_email text)
+create or replace function public.join_exchange(p_token text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare g public.exchanges; me public.players;
+declare g public.exchanges; me public.players; u auth.users;
 begin
-  if auth.uid() is null then raise exception 'Your browser session is missing. Please try again.'; end if;
-  p_email := lower(trim(p_email));
-  if p_email is null or char_length(p_email) > 254 or
-    p_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
-    raise exception 'Enter the email your organizer added.';
+  select * into u from auth.users where id = auth.uid();
+  if u.id is null or coalesce(u.is_anonymous, false) or u.email is null then
+    raise exception 'Please sign up or log in with your invited email.';
   end if;
   select * into g from public.exchanges where invite_token = p_token for update;
   if g.id is null then raise exception 'Invitation not found.'; end if;
-  select * into me from public.players where exchange_id = g.id and email = p_email;
-  if me.id is null then raise exception 'This email is not on the guest list. Use your invited email or contact the organizer.'; end if;
-  -- Email is a roster lookup, not verified identity. Multiple devices may reopen the same pick.
+  select * into me from public.players where exchange_id = g.id and email = lower(trim(u.email));
+  if me.id is null then raise exception 'Your account email is not on the guest list. Log in with your invited email or contact the organizer.'; end if;
   insert into public.player_sessions(exchange_id, user_id, player_id)
     values(g.id, auth.uid(), me.id)
     on conflict (exchange_id, user_id) do update set player_id = excluded.player_id;
@@ -199,34 +212,31 @@ end $$;
 
 create or replace function public.reveal_recipient(p_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me public.players;
 begin
-  perform 1 from public.player_sessions where exchange_id = p_id and user_id = auth.uid();
-  if not found then raise exception 'You are not a member of this exchange.'; end if;
+  me := public.account_player(p_id);
   perform public.assign_exchange(p_id);
-  update public.players set revealed = true where id = (
-    select player_id from public.player_sessions where exchange_id = p_id and user_id = auth.uid()
-  );
+  update public.players set revealed = true where id = me.id;
   return public.exchange_details(p_id);
 end $$;
 
 create or replace function public.save_wishlist(p_id uuid, p_wishlist text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
+declare me public.players;
 begin
+  me := public.account_player(p_id);
   if p_wishlist is null or char_length(p_wishlist) > 1000 then raise exception 'Keep your wishlist under 1,000 characters.'; end if;
-  update public.players set wishlist = trim(p_wishlist) where id = (
-    select player_id from public.player_sessions where exchange_id = p_id and user_id = auth.uid()
-  );
-  if not found then raise exception 'You are not a member of this exchange.'; end if;
+  update public.players set wishlist = trim(p_wishlist) where id = me.id;
   return public.exchange_details(p_id);
 end $$;
 
 revoke all on function public.exchange_details(uuid), public.exchange_list(),
-  public.assign_exchange(uuid), public.create_exchange(text,text,date,text,jsonb,text,text),
-  public.invitation_details(text), public.join_exchange(text,text), public.reveal_recipient(uuid),
+  public.account_player(uuid), public.assign_exchange(uuid), public.create_exchange(text,text,date,text,jsonb),
+  public.invitation_details(text), public.join_exchange(text), public.reveal_recipient(uuid),
   public.save_wishlist(uuid,text) from public, anon, authenticated;
 grant execute on function public.invitation_details(text) to anon, authenticated;
 grant execute on function public.exchange_details(uuid), public.exchange_list(),
-  public.create_exchange(text,text,date,text,jsonb,text,text), public.join_exchange(text,text),
+  public.create_exchange(text,text,date,text,jsonb), public.join_exchange(text),
   public.reveal_recipient(uuid), public.save_wishlist(uuid,text) to authenticated;
 
 commit;

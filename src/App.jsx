@@ -24,7 +24,7 @@ import {
   WandSparkles,
   X,
 } from "lucide-react";
-import { ensureSession, rpc, supabase } from "./lib/supabase";
+import { rpc, supabase } from "./lib/supabase";
 import "./App.css";
 
 const dateLabel = (date) =>
@@ -132,7 +132,6 @@ function GiftArt() {
     </svg>
   );
 }
-
 function Modal({ title, children, onClose, wide = false, className = "" }) {
   const ref = useRef(null);
   useEffect(() => {
@@ -176,7 +175,169 @@ function ErrorMessage({ children }) {
   ) : null;
 }
 
-function CreateForm({ onClose, onCreated, profile }) {
+function AccountForm({ onDone, initialSignup = false, player = false }) {
+  const [signup, setSignup] = useState(initialSignup);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(event) {
+    event.preventDefault();
+    setError("");
+    if (!supabase) {
+      setError(
+        "Connect your free Supabase project first. See the setup guide in README.",
+      );
+      return;
+    }
+    const form = new FormData(event.currentTarget);
+    if (signup && form.get("password") !== form.get("confirmPassword")) {
+      setError("Passwords do not match.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const credentials = {
+        email: form.get("email").trim(),
+        password: form.get("password"),
+      };
+      const { data, error: authError } = signup
+        ? await supabase.auth.signUp({
+            ...credentials,
+            options: {
+              data: player ? {} : { name: form.get("name").trim() },
+              emailRedirectTo: window.location.href.split("#")[0],
+            },
+          })
+        : await supabase.auth.signInWithPassword(credentials);
+      if (authError) throw authError;
+      if (!data.session)
+        throw new Error(
+          "Signup did not create a login session. If you already have an account, log in instead. Otherwise, ask the organizer to disable Confirm email in Supabase Auth settings.",
+        );
+      await onDone(data.session);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="form-heading">
+        <span className="section-kicker">
+          {player
+            ? "YOUR OWN LITTLE HOLIDAY SECRET"
+            : "YOUR ORGANIZER WORKSHOP"}
+        </span>
+        <h2>
+          {player
+            ? signup
+              ? "Create your player account."
+              : "Log in to your draw."
+            : signup
+              ? "Start a little tradition."
+              : "Welcome back, Santa."}
+        </h2>
+        <p>
+          {player
+            ? "Use the same email your organizer invited. No email verification is required."
+            : signup
+              ? "Create an account to organize your own exchanges."
+              : "Log in to create and manage your exchanges."}
+        </p>
+      </div>
+      <form onSubmit={submit}>
+        {signup && !player && (
+          <label>
+            Your name
+            <input
+              name="name"
+              autoComplete="name"
+              placeholder="How should we call you?"
+              required
+              maxLength={60}
+            />
+          </label>
+        )}
+        <label>
+          Email
+          <input
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@company.com"
+            required
+            maxLength={254}
+          />
+        </label>
+        <label>
+          Password
+          <input
+            name="password"
+            type="password"
+            autoComplete={signup ? "new-password" : "current-password"}
+            placeholder={signup ? "At least 10 characters" : "Your password"}
+            required
+            minLength={signup ? 10 : 1}
+            maxLength={128}
+          />
+        </label>
+        {signup && (
+          <label>
+            Confirm password
+            <input
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Enter your password again"
+              required
+              minLength={10}
+              maxLength={128}
+            />
+          </label>
+        )}
+        <ErrorMessage>{error}</ErrorMessage>
+        <button className="button primary full" disabled={busy}>
+          {busy ? (
+            <LoaderCircle className="spin" size={18} />
+          ) : (
+            <>
+              {signup ? "Create my account" : "Log in"} <ArrowRight size={17} />
+            </>
+          )}
+        </button>
+      </form>
+      <p className="auth-switch">
+        {signup ? "Already have an account?" : "First time here?"}{" "}
+        <button
+          disabled={busy}
+          onClick={() => {
+            setSignup(!signup);
+            setError("");
+          }}
+        >
+          {signup ? "Log in" : "Sign up"}
+        </button>
+      </p>
+      <p className="center-note">
+        {player
+          ? "Your login protects your draw. Please use only your own email."
+          : "One account to organize exchanges and open your own invitations."}
+      </p>
+    </>
+  );
+}
+
+function AuthForm({ onClose, ...props }) {
+  return (
+    <Modal title="Log in or sign up" onClose={onClose}>
+      <AccountForm {...props} />
+    </Modal>
+  );
+}
+
+function CreateForm({ onClose, onCreated, user }) {
   const [players, setPlayers] = useState([
     { name: "", email: "" },
     { name: "", email: "" },
@@ -196,15 +357,12 @@ function CreateForm({ onClose, onCreated, profile }) {
     setBusy(true);
     setError("");
     try {
-      await ensureSession();
       const game = await rpc("create_exchange", {
         p_title: data.get("title").trim(),
         p_budget: data.get("budget").trim(),
         p_date: data.get("date"),
         p_note: data.get("note").trim(),
         p_players: players,
-        p_organizer_name: data.get("organizerName").trim(),
-        p_organizer_email: data.get("organizerEmail").trim(),
       });
       onCreated(game);
     } catch (err) {
@@ -223,31 +381,6 @@ function CreateForm({ onClose, onCreated, profile }) {
         </p>
       </div>
       <form className="create-form" onSubmit={submit}>
-        <div className="form-row">
-          <label>
-            Your name
-            <input
-              name="organizerName"
-              autoComplete="name"
-              defaultValue={profile?.name || ""}
-              placeholder="You, the organizer"
-              required
-              maxLength={60}
-            />
-          </label>
-          <label>
-            Your email
-            <input
-              name="organizerEmail"
-              type="email"
-              autoComplete="email"
-              defaultValue={profile?.email || ""}
-              placeholder="you@company.com"
-              required
-              maxLength={254}
-            />
-          </label>
-        </div>
         <label>
           Give your exchange a name
           <input
@@ -291,10 +424,17 @@ function CreateForm({ onClose, onCreated, profile }) {
           <span>{players.length + 1} people, including you</span>
         </div>
         <div className="self-player">
-          <Check size={18} />
-          <span className="small-text">
-            You're included automatically using your name and email above.
+          <span className="avatar">
+            {initials(user.user_metadata?.name || user.email)}
           </span>
+          <div>
+            <strong>
+              {user.user_metadata?.name || user.email.split("@")[0]}{" "}
+              <span className="optional">(you, the organizer)</span>
+            </strong>
+            <small>{user.email}</small>
+          </div>
+          <Check size={18} />
         </div>
         <div className="player-inputs">
           {players.map((player, index) => (
@@ -341,7 +481,8 @@ function CreateForm({ onClose, onCreated, profile }) {
         <ErrorMessage>{error}</ErrorMessage>
         <p className="center-note">
           The guest list is final when you create the game. Keep the link in
-          your team chat: email entry is not verified.
+          your team chat. Players sign in using their invited email and
+          password.
         </p>
         <div className="form-footer">
           <span>
@@ -377,7 +518,10 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
     setError("");
     setMessage("");
     try {
-      const updated = await rpc(name, { p_id: game.id, ...args });
+      const updated = await rpc(name, {
+        p_id: game.id,
+        ...args,
+      });
       if (name === "reveal_recipient") {
         onUpdate(updated);
         setRevealing(true);
@@ -594,7 +738,7 @@ function GamePanel({ initialGame, onClose, onUpdate }) {
   );
 }
 
-function Invitation({ token, onClose, onJoined }) {
+function Invitation({ token, user, onAuthenticated, onClose, onJoined }) {
   const [invitation, setInvitation] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -611,14 +755,26 @@ function Invitation({ token, onClose, onJoined }) {
       active = false;
     };
   }, [token]);
-  async function join(event) {
-    event.preventDefault();
-    const email = new FormData(event.currentTarget).get("email").trim();
+  async function join() {
     setBusy(true);
     setError("");
     try {
-      await ensureSession();
-      onJoined(await rpc("join_exchange", { p_token: token, p_email: email }));
+      onJoined(await rpc("join_exchange", { p_token: token }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function switchAccount() {
+    setBusy(true);
+    setError("");
+    try {
+      const { error: authError } = await supabase.auth.signOut({
+        scope: "local",
+      });
+      if (authError) throw authError;
+      onAuthenticated(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -646,33 +802,48 @@ function Invitation({ token, onClose, onJoined }) {
                 <Gift size={16} /> {invitation.budget}
               </span>
             </div>
-            <form onSubmit={join}>
-              <label>
-                Your invited email
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  placeholder="you@company.com"
-                  required
-                  maxLength={254}
-                  autoFocus
-                />
-              </label>
-              <button className="button primary full" disabled={busy}>
-                {busy ? (
-                  <LoaderCircle className="spin" size={18} />
-                ) : (
-                  <>
-                    Open my draw <ArrowRight size={17} />
-                  </>
-                )}
-              </button>
-            </form>
-            <p className="center-note">
-              Just your email. No password, signup, or verification. Please
-              enter only your own email.
-            </p>
+            {user ? (
+              <>
+                <div className="self-player">
+                  <Mail size={18} />
+                  <div>
+                    <strong>Signed in as</strong>
+                    <small>{user.email}</small>
+                  </div>
+                </div>
+                <button
+                  className="button primary full"
+                  disabled={busy}
+                  onClick={join}
+                >
+                  {busy ? (
+                    <LoaderCircle className="spin" size={18} />
+                  ) : (
+                    <>
+                      Open my draw <ArrowRight size={17} />
+                    </>
+                  )}
+                </button>
+                <button
+                  className="text-button"
+                  disabled={busy}
+                  onClick={switchAccount}
+                >
+                  Use another account
+                </button>
+                <p className="center-note">
+                  Only the player matching your account email can be opened.
+                </p>
+              </>
+            ) : (
+              <AccountForm
+                player
+                onDone={async (nextSession) => {
+                  onAuthenticated(nextSession);
+                  await join();
+                }}
+              />
+            )}
           </>
         ) : (
           !error && <LoaderCircle className="spin" />
@@ -736,6 +907,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [modal, setModal] = useState(null);
+  const [authIntent, setAuthIntent] = useState("home");
   const [selectedGame, setSelectedGame] = useState(null);
   const [tab, setTab] = useState("overview");
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -744,9 +916,10 @@ function App() {
   );
   const [joinLink, setJoinLink] = useState("");
   const [joinError, setJoinError] = useState("");
-  const user = session?.user;
+  const user = session?.user?.is_anonymous ? null : session?.user;
   const userId = user?.id;
-  const name = games[0]?.me?.name || "Santa";
+  const name =
+    user?.user_metadata?.name || user?.email?.split("@")[0] || "Santa";
   useEffect(() => {
     if (!supabase) return;
     let active = true;
@@ -760,7 +933,11 @@ function App() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       setSession(nextSession);
-      if (!nextSession) setGames([]);
+      if (!nextSession || nextSession.user.is_anonymous) {
+        setGames([]);
+        setSelectedGame(null);
+        setModal(null);
+      }
     });
     return () => {
       active = false;
@@ -788,8 +965,13 @@ function App() {
       clearInterval(interval);
     };
   }, [loadGames, userId]);
+  function login(intent = "home") {
+    setAuthIntent(intent);
+    setModal("auth");
+  }
   function create() {
-    setModal("create");
+    if (user) setModal("create");
+    else login("create");
   }
   function updateGame(game) {
     setGames((previous) => [game, ...previous.filter((g) => g.id !== game.id)]);
@@ -800,8 +982,6 @@ function App() {
   }
   function joined(game) {
     updateGame(game);
-    setInviteToken("");
-    window.history.replaceState({}, "", window.location.pathname);
     openGame(game);
   }
   function closeInvite() {
@@ -916,8 +1096,8 @@ function App() {
                 </div>
                 <button
                   className="icon-button"
-                  onClick={() => setModal("leave")}
-                  aria-label="Leave this browser session"
+                  onClick={logout}
+                  aria-label="Log out"
                 >
                   <LogOut size={17} />
                 </button>
@@ -929,11 +1109,8 @@ function App() {
                 </span>
                 <div>
                   <strong>Your seat is waiting</strong>
-                  <button
-                    className="login-link"
-                    onClick={() => setModal("join")}
-                  >
-                    Join the nice list <ArrowRight size={12} />
+                  <button className="login-link" onClick={() => login()}>
+                    Log in or sign up <ArrowRight size={12} />
                   </button>
                 </div>
               </>
@@ -973,9 +1150,9 @@ function App() {
               <button
                 className="top-login"
                 disabled={booting}
-                onClick={() => setModal("join")}
+                onClick={() => login()}
               >
-                {booting ? "Loading…" : "Open my draw"}
+                {booting ? "Loading…" : "Log in / Sign up"}
               </button>
             )}
             {user && (
@@ -1281,9 +1458,19 @@ function App() {
           </footer>
         </main>
       </div>
-      {modal === "create" && (
+      {modal === "auth" && (
+        <AuthForm
+          initialSignup={authIntent === "create"}
+          onClose={() => setModal(null)}
+          onDone={(nextSession) => {
+            setSession(nextSession);
+            setModal(authIntent === "create" ? "create" : null);
+          }}
+        />
+      )}
+      {modal === "create" && user && (
         <CreateForm
-          profile={games[0]?.me}
+          user={user}
           onClose={() => setModal(null)}
           onCreated={(game) => {
             updateGame(game);
@@ -1291,7 +1478,7 @@ function App() {
           }}
         />
       )}
-      {modal === "game" && selectedGame && (
+      {modal === "game" && selectedGame && user && (
         <GamePanel
           key={selectedGame.id}
           initialGame={selectedGame}
@@ -1299,40 +1486,18 @@ function App() {
           onUpdate={updateGame}
         />
       )}
-      {inviteToken && (
+      {inviteToken && modal !== "game" && (
         <Invitation
           key={inviteToken}
           token={inviteToken}
+          user={user}
+          onAuthenticated={setSession}
           onClose={closeInvite}
           onJoined={joined}
         />
       )}
       {modal === "preview" && (
         <Preview onClose={() => setModal(null)} onCreate={create} />
-      )}
-      {modal === "leave" && (
-        <Modal
-          title="Leave this browser session"
-          onClose={() => setModal(null)}
-        >
-          <div className="form-heading">
-            <span className="section-kicker">BEFORE YOU GO</span>
-            <h2>Keep your invite handy.</h2>
-            <p>
-              You can reopen your draw with the invitation link and your email.
-            </p>
-            {games.some((game) => game.organizer) && (
-              <p>
-                This browser holds your organizer controls. Leaving clears that
-                access; entering your email later restores only your own draw,
-                not organizer controls.
-              </p>
-            )}
-          </div>
-          <button className="button primary full" onClick={logout}>
-            Leave this session <ArrowRight size={16} />
-          </button>
-        </Modal>
       )}
       {modal === "join" && (
         <Modal title="Join an exchange" onClose={() => setModal(null)}>
@@ -1363,8 +1528,8 @@ function App() {
               Find my exchange <ArrowRight size={17} />
             </button>
             <p className="center-note">
-              <Mail size={12} /> Enter the email your organizer added. No
-              account needed.
+              <LockKeyhole size={12} /> Log in or sign up with your invited
+              email.
             </p>
           </form>
         </Modal>
@@ -1381,12 +1546,12 @@ function App() {
               {
                 icon: Users,
                 title: "Gather the good people.",
-                text: "Create an exchange, set a budget and date, and add your teammates’ names and emails. Share the invite link in your chat.",
+                text: "Sign up or log in to the portal. Create an exchange, set a budget and date, and add your teammates’ names and emails. Share the invite link in your chat.",
               },
               {
                 icon: WandSparkles,
                 title: "A little name-drawing magic.",
-                text: "Open the invite and enter your email. We welcome you by the name your organizer entered. No passwords, verification, or waiting for the rest of the team.",
+                text: "Open your invite and log in, or create an account with your invited email and a password. We welcome you by the name your organizer entered. No email verification or waiting for the rest of the team.",
               },
               {
                 icon: Heart,
