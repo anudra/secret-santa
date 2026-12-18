@@ -26,6 +26,8 @@ The celebration opens automatically only for an unrevealed draw, not on returnin
 
 The exchange page uses a festive green frame, red tree-lined banner, and paired reveal/wishlist cards. After a draw, the result card starts concealed: **Show my person** displays the recipient's name, initials, email, and wishlist; **Hide my person** removes those details from the page again. They are concealed on reload, reopening the exchange, or closing the reveal popup. This is screen privacy for the signed-in player, not a new draw or additional account authentication; the deliberately opened reveal/replay popup still shows the name.
 
+When Santa opens a revealed draw, an existing recipient wishlist triggers an in-app popup. If the recipient adds one while the draw is open, the page checks for updates every 10 seconds and shows the same popup. Choosing **See their wishes** opens the concealed recipient details. This is not an email or offline notification.
+
 ### Account access and the no-verification trade-off
 
 Knowing another player's email is no longer enough to open their draw: an established account requires its password. The database derives the player's email from the authenticated account, never an arbitrary email supplied to the invitation RPC. Switching players requires signing out and authenticating the other account.

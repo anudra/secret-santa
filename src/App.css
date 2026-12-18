@@ -3983,6 +3983,7 @@ textarea::placeholder {
   overflow-wrap: anywhere;
 }
 .exchange-page .recipient-wishes {
+  display: block;
   margin-top: 25px;
   padding: 16px;
   color: #3b1212;
@@ -3990,8 +3991,30 @@ textarea::placeholder {
   background: #fffaf2;
   font-size: 12px;
 }
+.exchange-page .recipient-wishes-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #e3cda8;
+  color: #8e1212;
+  text-align: left;
+}
+.exchange-page .recipient-wishes-heading h3 {
+  color: #3b1212;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
 .exchange-page .recipient-wishes p {
   color: #3b1212;
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: pre-wrap;
 }
 .exchange-privacy-note {
   display: flex;
@@ -4187,6 +4210,149 @@ textarea::placeholder {
     transform: translateY(0) rotate(0);
   }
 }
+@keyframes wishlist-reminder-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes wishlist-reminder-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes wishlist-reminder-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wishlist-reminder-orbit {
+  to {
+    transform: rotate(336deg);
+  }
+}
+@keyframes wishlist-reminder-gift-float {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(-4deg);
+    box-shadow:
+      0 12px 30px #17020888,
+      inset 0 1px 0 #fff4dc55,
+      0 0 36px #f4bb5a44;
+  }
+  50% {
+    transform: translateY(-7px) rotate(3deg);
+    box-shadow:
+      0 18px 34px #17020899,
+      inset 0 1px 0 #fff4dc66,
+      0 0 56px #f4bb5a77;
+  }
+}
+@keyframes wishlist-reminder-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.75) rotate(-15deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(12deg);
+  }
+}
+@keyframes wishlist-reminder-heading {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes wishlist-reminder-cta-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes wishlist-added-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes wishlist-added-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes wishlist-added-pulse {
+  0%,
+  100% {
+    transform: scale(0.94);
+    box-shadow: 0 0 24px #f4ca7333;
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 50px #f4ca7377;
+  }
+}
+@keyframes wishlist-added-heart {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.1);
+  }
+  55% {
+    transform: scale(1.04);
+  }
+}
+@keyframes wishlist-added-orbit {
+  to {
+    transform: rotate(325deg);
+  }
+}
+@keyframes wishlist-added-twinkle {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.8) rotate(-12deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(12deg);
+  }
+}
+@keyframes wishlist-added-copy {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 @media (max-width: 700px) {
   .exchange-page {
     padding: 26px 0 50px;
@@ -4377,6 +4543,452 @@ textarea::placeholder {
   box-shadow:
     0 35px 120px #0009,
     0 0 90px #dca35222;
+}
+.wishlist-reminder-modal {
+  width: min(580px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #f0d18a;
+  border-radius: 24px;
+  color: #fff3df;
+  background:
+    radial-gradient(ellipse at 50% 8%, #bd4740 0, transparent 48%),
+    linear-gradient(155deg, #941a25, #4a1018 82%);
+  box-shadow:
+    0 35px 120px #000b,
+    0 0 90px #e6b95a44;
+  animation: wishlist-reminder-arrive 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.wishlist-reminder-modal::backdrop {
+  background: #031810e8;
+  backdrop-filter: blur(12px);
+  animation: wishlist-reminder-backdrop 0.55s ease-out both;
+}
+.wishlist-reminder-modal .modal-inner {
+  position: relative;
+  min-height: 590px;
+  padding: 36px clamp(24px, 7vw, 58px) 32px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    url("/star-field.svg") repeat,
+    radial-gradient(ellipse at 50% 38%, #f5c46b24, transparent 48%);
+}
+.wishlist-reminder-modal .modal-inner::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 38%, #f7c96d17, transparent 62%);
+  content: "";
+  pointer-events: none;
+}
+.wishlist-reminder-modal .modal-close {
+  z-index: 4;
+  color: #ffe8bc;
+  background: #fff4e513;
+}
+.wishlist-reminder-modal .modal-close:hover {
+  background: #fff4e526;
+}
+.wishlist-reminder-content {
+  position: relative;
+  display: flex;
+  min-height: 522px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.wishlist-reminder-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 210px;
+  height: 190px;
+  margin: -4px 0 7px;
+}
+.wishlist-reminder-rays {
+  position: absolute;
+  width: 188px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    #ffe7a52c 0deg 2deg,
+    transparent 2deg 18deg
+  );
+  mask-image: radial-gradient(
+    circle,
+    transparent 10%,
+    #000 65%,
+    transparent 76%
+  );
+  animation: wishlist-reminder-rays 34s linear infinite;
+}
+.wishlist-reminder-orbit {
+  position: absolute;
+  width: 180px;
+  height: 74px;
+  border: 1px solid #f5cf803f;
+  border-radius: 50%;
+  transform: rotate(-24deg);
+  animation: wishlist-reminder-orbit 8s linear infinite;
+}
+.wishlist-reminder-orbit::before {
+  position: absolute;
+  top: 9px;
+  left: 21px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffe7a5;
+  box-shadow: 0 0 14px 4px #ffe7a566;
+  content: "";
+}
+.wishlist-reminder-orbit-two {
+  width: 150px;
+  height: 57px;
+  border-color: #e7836b44;
+  transform: rotate(38deg);
+  animation-direction: reverse;
+  animation-duration: 11s;
+}
+.wishlist-reminder-orbit-two::before {
+  top: auto;
+  right: 17px;
+  bottom: 8px;
+  left: auto;
+  width: 5px;
+  height: 5px;
+  background: #f5a894;
+  box-shadow: 0 0 12px 4px #f5a89466;
+}
+.wishlist-reminder-gift {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border: 1px solid #ffdfa17a;
+  border-radius: 27px;
+  color: #ffe2a0;
+  background: linear-gradient(145deg, #bd3540, #771624);
+  box-shadow:
+    0 12px 30px #17020888,
+    inset 0 1px 0 #fff4dc55,
+    0 0 46px #f4bb5a55;
+  animation: wishlist-reminder-gift-float 3s ease-in-out infinite;
+}
+.wishlist-reminder-gift > span {
+  position: absolute;
+  right: -9px;
+  bottom: -7px;
+  display: grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  border: 1px solid #ffe4a8;
+  border-radius: 50%;
+  color: #8d1b25;
+  background: #f3cf83;
+  box-shadow: 0 4px 12px #16030988;
+}
+.wishlist-reminder-sparkle {
+  position: absolute;
+  color: #ffe5a7;
+  filter: drop-shadow(0 0 8px #f5ce8066);
+  animation: wishlist-reminder-twinkle 2s ease-in-out infinite;
+}
+.wishlist-reminder-sparkle.sparkle-one {
+  top: 27px;
+  right: 31px;
+}
+.wishlist-reminder-sparkle.sparkle-two {
+  bottom: 38px;
+  left: 26px;
+  color: #ffaaa1;
+  animation-delay: 0.55s;
+}
+.wishlist-reminder-sparkle.sparkle-three {
+  right: 25px;
+  bottom: 33px;
+  animation-delay: 1s;
+}
+.wishlist-reminder-content > .section-kicker {
+  color: #f5d38f;
+  font-size: 8px;
+  letter-spacing: 2.3px;
+  line-height: 1.7;
+}
+.wishlist-reminder-script {
+  margin: 12px 0 4px;
+  color: #edc887;
+  font-family: var(--hand);
+  font-size: clamp(24px, 5vw, 31px);
+}
+.wishlist-reminder-content > h2 {
+  max-width: 440px;
+  color: #fff1d8;
+  font-family: var(--serif);
+  font-size: clamp(36px, 7vw, 54px);
+  font-weight: 500;
+  line-height: 0.98;
+  text-wrap: balance;
+  text-shadow: 0 3px 28px #f3c87422;
+  animation: wishlist-reminder-heading 0.75s 0.25s both;
+}
+.wishlist-reminder-description {
+  max-width: 390px;
+  margin-top: 15px;
+  color: #f0d5c1;
+  font-size: 12px;
+  line-height: 1.75;
+}
+.wishlist-reminder-example {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1px solid #e8c17038;
+  border-radius: 999px;
+  color: #f2d8ab;
+  background: #fff5e80d;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.wishlist-reminder-example svg {
+  color: #f2c76f;
+}
+.wishlist-reminder-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 49px;
+  margin-top: 22px;
+  padding: 12px 25px;
+  border: 1px solid #ffe3a2;
+  border-radius: 999px;
+  color: #511518;
+  background: linear-gradient(180deg, #fff0c8, #e7bb67);
+  box-shadow:
+    0 6px 22px #21070c77,
+    0 0 25px #f4ce7755;
+  font-size: 12px;
+  font-weight: 700;
+  animation: wishlist-reminder-cta-arrive 0.7s 0.45s both;
+}
+.wishlist-reminder-cta:hover {
+  background: #fff4d8;
+  box-shadow:
+    0 8px 26px #21070c99,
+    0 0 34px #f4ce7777;
+  transform: translateY(-2px);
+}
+.wishlist-reminder-later {
+  margin-top: 13px;
+  padding: 5px 12px;
+  color: #edcfb5;
+  background: transparent;
+  font-size: 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wishlist-reminder-later:hover {
+  color: #fff1d8;
+}
+.wishlist-reminder-private {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  color: #d3b8a4;
+  font-size: 9px;
+}
+.wishlist-reminder-private svg {
+  color: #e8c170;
+}
+.wishlist-added-modal {
+  width: min(500px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - 28px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #e8c170;
+  border-radius: 20px;
+  color: #fff3df;
+  background:
+    radial-gradient(ellipse at 50% 20%, #a6383c, transparent 62%),
+    linear-gradient(155deg, #70151f, #32101a 90%);
+  box-shadow:
+    0 30px 100px #000b,
+    0 0 70px #e6b95a33;
+  animation: wishlist-added-arrive 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.wishlist-added-modal::backdrop {
+  background: #04170fd9;
+  backdrop-filter: blur(9px);
+  animation: wishlist-added-backdrop 0.45s ease-out both;
+}
+.wishlist-added-modal .modal-inner {
+  position: relative;
+  min-height: 470px;
+  padding: 36px clamp(24px, 6vw, 48px) 28px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    url("/star-field.svg") repeat,
+    radial-gradient(ellipse at 50% 35%, #f5c46b1c, transparent 58%);
+}
+.wishlist-added-modal .modal-close {
+  z-index: 2;
+  color: #f5dab0;
+}
+.wishlist-added-content {
+  position: relative;
+  display: flex;
+  min-height: 406px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.wishlist-added-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+  margin-bottom: 20px;
+}
+.wishlist-added-emblem::before {
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #edcd8055;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f3c76e22, transparent 70%);
+  box-shadow: 0 0 40px #f4ca7355;
+  content: "";
+  animation: wishlist-added-pulse 2.8s ease-in-out infinite;
+}
+.wishlist-added-emblem > span {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 1px solid #ffdfa1;
+  border-radius: 50%;
+  color: #7b1a25;
+  background: linear-gradient(145deg, #ffeab5, #dda94f);
+  box-shadow: 0 5px 25px #f4ca7355;
+  animation: wishlist-added-heart 2.4s ease-in-out infinite;
+}
+.wishlist-added-orbit {
+  position: absolute;
+  width: 112px;
+  height: 42px;
+  border: 1px solid #f5cf8066;
+  border-radius: 50%;
+  transform: rotate(-35deg);
+  animation: wishlist-added-orbit 9s linear infinite;
+}
+.wishlist-added-orbit::after {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffdfa1;
+  box-shadow: 0 0 12px 4px #ffe7a566;
+  content: "";
+}
+.wishlist-added-sparkle {
+  position: absolute;
+  top: 6px;
+  right: 3px;
+  color: #ffe4a2;
+  filter: drop-shadow(0 0 8px #f5ce8066);
+  animation: wishlist-added-twinkle 1.8s ease-in-out infinite;
+}
+.wishlist-added-content > .section-kicker {
+  color: #f5d38f;
+  font-size: 8px;
+  letter-spacing: 2.3px;
+}
+.wishlist-added-script {
+  margin: 11px 0 3px;
+  color: #edc887;
+  font-family: var(--hand);
+  font-size: clamp(24px, 5vw, 30px);
+}
+.wishlist-added-content > h2 {
+  max-width: 380px;
+  color: #fff1d8;
+  font-family: var(--serif);
+  font-size: clamp(34px, 6vw, 47px);
+  font-weight: 500;
+  line-height: 1;
+  text-wrap: balance;
+  animation: wishlist-added-copy 0.7s 0.15s both;
+}
+.wishlist-added-description {
+  max-width: 360px;
+  margin-top: 13px;
+  color: #ecd4c0;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.wishlist-added-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  margin-top: 21px;
+  padding: 11px 23px;
+  border: 1px solid #ffe3a2;
+  border-radius: 999px;
+  color: #511518;
+  background: linear-gradient(180deg, #fff0c8, #e7bb67);
+  box-shadow: 0 5px 20px #f4ce7755;
+  font-size: 11px;
+  font-weight: 700;
+  animation: wishlist-added-copy 0.7s 0.3s both;
+}
+.wishlist-added-cta:hover {
+  background: #fff4d8;
+  box-shadow: 0 8px 26px #f4ce7777;
+  transform: translateY(-2px);
+}
+.wishlist-added-later {
+  margin-top: 11px;
+  padding: 5px 12px;
+  color: #edcfb5;
+  background: transparent;
+  font-size: 10px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wishlist-added-later:hover {
+  color: #fff1d8;
+}
+.wishlist-added-private {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 15px;
+  color: #d3b8a4;
+  font-size: 9px;
+}
+.wishlist-added-private svg {
+  color: #e8c170;
 }
 .first-reveal-modal::backdrop {
   background: #031f15f2;
@@ -4813,6 +5425,27 @@ textarea::placeholder {
   }
 }
 @media (max-width: 480px) {
+  .wishlist-added-modal .modal-inner {
+    padding: 32px 20px 24px;
+  }
+  .wishlist-added-content {
+    min-height: min(440px, calc(100dvh - 125px));
+  }
+  .wishlist-reminder-modal .modal-inner {
+    padding: 34px 20px 24px;
+  }
+  .wishlist-reminder-content {
+    min-height: min(500px, calc(100dvh - 125px));
+  }
+  .wishlist-reminder-stage {
+    height: 165px;
+    margin-top: 8px;
+  }
+  .wishlist-reminder-example {
+    max-width: 100%;
+    border-radius: 12px;
+    text-align: left;
+  }
   .first-reveal-content {
     min-height: min(500px, calc(100dvh - 130px));
   }
@@ -4828,7 +5461,13 @@ textarea::placeholder {
 @media (prefers-reduced-motion: reduce) {
   .first-reveal-modal *,
   .first-reveal-modal *::before,
-  .first-reveal-modal *::after {
+  .first-reveal-modal *::after,
+  .wishlist-reminder-modal *,
+  .wishlist-reminder-modal *::before,
+  .wishlist-reminder-modal *::after,
+  .wishlist-added-modal *,
+  .wishlist-added-modal *::before,
+  .wishlist-added-modal *::after {
     animation: none !important;
     transition: none !important;
   }

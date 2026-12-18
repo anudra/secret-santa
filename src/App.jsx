@@ -340,6 +340,118 @@ function FirstReveal({ recipient, onClose }) {
   );
 }
 
+function WishlistReminder({ onClose, onAddWishlist }) {
+  return (
+    <Modal
+      title="A little reminder to fill in your wishlist"
+      className="wishlist-reminder-modal"
+      onClose={onClose}
+    >
+      <div className="wishlist-reminder-content">
+        <div className="wishlist-reminder-stage" aria-hidden="true">
+          <div className="wishlist-reminder-rays" />
+          <div className="wishlist-reminder-orbit wishlist-reminder-orbit-one" />
+          <div className="wishlist-reminder-orbit wishlist-reminder-orbit-two" />
+          <div className="wishlist-reminder-gift">
+            <Gift size={49} strokeWidth={1.2} />
+            <span>
+              <Heart size={17} fill="currentColor" />
+            </span>
+          </div>
+          <Sparkles
+            className="wishlist-reminder-sparkle sparkle-one"
+            size={22}
+          />
+          <Sparkles
+            className="wishlist-reminder-sparkle sparkle-two"
+            size={16}
+          />
+          <Sparkles
+            className="wishlist-reminder-sparkle sparkle-three"
+            size={19}
+          />
+        </div>
+        <span className="section-kicker">
+          THE REVEAL WAS ONLY THE BEGINNING
+        </span>
+        <p className="wishlist-reminder-script">
+          One last little bit of magic…
+        </p>
+        <h2>Your Santa needs a few clues.</h2>
+        <p className="wishlist-reminder-description">
+          You&apos;ve drawn your person. Now give the Santa who drew{" "}
+          <em>you</em> a little inspiration for something you&apos;ll love.
+        </p>
+        <div className="wishlist-reminder-example">
+          <Heart size={15} />
+          <span>Books, cozy socks, snacks… anything that feels like you.</span>
+        </div>
+        <button
+          type="button"
+          className="wishlist-reminder-cta"
+          onClick={onAddWishlist}
+        >
+          Help Santa get it right <ArrowDown size={16} />
+        </button>
+        <button
+          type="button"
+          className="wishlist-reminder-later"
+          onClick={onClose}
+        >
+          Maybe later
+        </button>
+        <span className="wishlist-reminder-private">
+          <LockKeyhole size={12} /> Only your Secret Santa can see your wishes.
+        </span>
+      </div>
+    </Modal>
+  );
+}
+
+function WishlistAddedNotification({ onClose, onSeeWishlist }) {
+  return (
+    <Modal
+      title="Your assigned person added a wishlist"
+      className="wishlist-added-modal"
+      onClose={onClose}
+    >
+      <div className="wishlist-added-content">
+        <div className="wishlist-added-emblem" aria-hidden="true">
+          <div className="wishlist-added-orbit" />
+          <span>
+            <Heart size={30} fill="currentColor" />
+          </span>
+          <Sparkles className="wishlist-added-sparkle" size={20} />
+        </div>
+        <span className="section-kicker">GOOD NEWS, SANTA</span>
+        <p className="wishlist-added-script">A little wish just landed…</p>
+        <h2>Your person left you a wishlist.</h2>
+        <p className="wishlist-added-description">
+          They added a few hints to help you find something they&apos;ll love.
+          Your next little bit of gift magic just got easier.
+        </p>
+        <button
+          type="button"
+          className="wishlist-added-cta"
+          onClick={onSeeWishlist}
+        >
+          See their wishes <Eye size={16} />
+        </button>
+        <button
+          type="button"
+          className="wishlist-added-later"
+          onClick={onClose}
+        >
+          I&apos;ll peek later
+        </button>
+        <span className="wishlist-added-private">
+          <LockKeyhole size={12} /> Just for your eyes.
+        </span>
+      </div>
+    </Modal>
+  );
+}
+
 function ErrorMessage({ children }) {
   return children ? (
     <div className="form-error" role="alert">
@@ -684,11 +796,52 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
   const [message, setMessage] = useState("");
   const [revealing, setRevealing] = useState(false);
   const [recipientVisible, setRecipientVisible] = useState(false);
+  const [wishlistReminderDismissed, setWishlistReminderDismissed] =
+    useState(false);
+  const [wishlistNotificationPending, setWishlistNotificationPending] =
+    useState(
+      Boolean(initialGame.revealed && initialGame.recipient?.wishlist?.trim()),
+    );
+  const [wishlistRefreshError, setWishlistRefreshError] = useState("");
   const headingRef = useRef(null);
   const recipientHeadingRef = useRef(null);
+  const wishlistRef = useRef(null);
+  const recipient = game.recipient;
+  const wishlistNeedsLove = game.revealed && !game.wishlist?.trim();
+  const wishlistReminderOpen =
+    wishlistNeedsLove && !revealing && !wishlistReminderDismissed;
   useEffect(() => {
     headingRef.current?.focus();
   }, []);
+  useEffect(() => {
+    if (!game.revealed || !recipient || recipient.wishlist?.trim()) return;
+
+    let active = true;
+    let refreshing = false;
+    const checkWishlist = async () => {
+      if (refreshing) return;
+      refreshing = true;
+      try {
+        const updated = await rpc("exchange_details", { p_id: game.id });
+        if (!active) return;
+        setWishlistRefreshError("");
+        if (updated.recipient?.wishlist?.trim()) {
+          setGame(updated);
+          onUpdate(updated);
+          setWishlistNotificationPending(true);
+        }
+      } catch (err) {
+        if (active) setWishlistRefreshError(err.message);
+      } finally {
+        refreshing = false;
+      }
+    };
+    const interval = window.setInterval(checkWishlist, 10_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [game.id, game.revealed, onUpdate, recipient]);
   const joined = game.players.filter((p) => p.joined).length;
   async function action(name, args = {}) {
     setBusy(name);
@@ -711,7 +864,9 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
       setGame(updated);
       onUpdate(updated);
       setBusy("");
+      setWishlistRefreshError("");
       if (name === "save_wishlist") {
+        setWishlistReminderDismissed(Boolean(updated.wishlist?.trim()));
         setMessage("Your wishlist is saved. Only your Santa can see it.");
       }
     } catch (err) {
@@ -725,6 +880,16 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
     setRecipientVisible(false);
     requestAnimationFrame(() => {
       (recipientHeadingRef.current || headingRef.current)?.focus();
+    });
+  }
+  function openWishlistEditor() {
+    setWishlistReminderDismissed(true);
+    requestAnimationFrame(() => {
+      wishlistRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+      wishlistRef.current?.focus({ preventScroll: true });
     });
   }
   async function copyInvite() {
@@ -833,7 +998,10 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
                         {game.recipient.email}
                       </span>
                       <div className="recipient-wishes">
-                        <Heart size={16} />
+                        <div className="recipient-wishes-heading">
+                          <Heart size={16} />
+                          <h3>Wishlist</h3>
+                        </div>
                         <p>
                           {game.recipient.wishlist ||
                             "No wishlist yet. A thoughtful surprise is always a good idea."}
@@ -958,6 +1126,7 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
               <label>
                 <Heart size={16} /> A few things you love
                 <textarea
+                  ref={wishlistRef}
                   value={wishlist}
                   onChange={(e) => setWishlist(e.target.value)}
                   maxLength={1000}
@@ -1060,7 +1229,7 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
           </div>
         </section>
       )}
-      <ErrorMessage>{error}</ErrorMessage>
+      <ErrorMessage>{error || wishlistRefreshError}</ErrorMessage>
       {message && (
         <div className="form-success" role="status">
           {message}
@@ -1070,6 +1239,28 @@ function GamePanel({ initialGame, onClose, onUpdate, onDelete }) {
         <FirstReveal
           recipient={game.revealed ? game.recipient : null}
           onClose={closeReveal}
+        />
+      )}
+      {wishlistReminderOpen && (
+        <WishlistReminder
+          onClose={() => setWishlistReminderDismissed(true)}
+          onAddWishlist={openWishlistEditor}
+        />
+      )}
+      {wishlistNotificationPending && !wishlistReminderOpen && !revealing && (
+        <WishlistAddedNotification
+          onClose={() => setWishlistNotificationPending(false)}
+          onSeeWishlist={() => {
+            setWishlistNotificationPending(false);
+            setRecipientVisible(true);
+            requestAnimationFrame(() => {
+              recipientHeadingRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+              });
+              recipientHeadingRef.current?.focus({ preventScroll: true });
+            });
+          }}
         />
       )}
     </section>
